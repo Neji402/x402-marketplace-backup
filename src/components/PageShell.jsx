@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { C, F, M } from '../theme';
 
 const NAV = [
-  { to: '/', label: 'Marketplace' },
+  { to: '/marketplace', label: 'Marketplace' },
   { to: '/providers', label: 'Providers' },
   { to: '/agents', label: 'Agents' },
   { to: '/enterprises', label: 'Enterprises' },
