@@ -98,15 +98,20 @@ function HealthButton({ url }) {
       <button
         onClick={handleTest}
         disabled={isLoading}
+        onMouseEnter={e => { if (!isLoading) e.currentTarget.style.background = 'rgba(59,130,246,0.08)'; }}
+        onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
         style={{
-          padding: '6px 16px', borderRadius: 6, border: `1px solid ${C.bd}`,
-          background: 'transparent', color: C.tM, fontSize: 12, cursor: isLoading ? 'default' : 'pointer',
-          fontFamily: F, opacity: isLoading ? 0.7 : 1, display: 'inline-flex', alignItems: 'center', gap: 6,
+          padding: '6px 16px', borderRadius: 6, border: '1px solid #3B82F6',
+          background: 'transparent', color: '#3B82F6', fontSize: 12,
+          cursor: isLoading ? 'default' : 'pointer',
+          fontFamily: F, opacity: isLoading ? 0.6 : 1,
+          display: 'inline-flex', alignItems: 'center', gap: 6,
+          transition: 'background 0.15s',
         }}
       >
         {isLoading && (
           <span style={{
-            width: 10, height: 10, border: '2px solid currentColor', borderTopColor: 'transparent',
+            width: 10, height: 10, border: '2px solid #3B82F6', borderTopColor: 'transparent',
             borderRadius: '50%', display: 'inline-block',
             animation: 'spin 0.7s linear infinite',
           }} />
