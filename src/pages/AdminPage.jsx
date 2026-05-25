@@ -68,6 +68,61 @@ function StatusPill({ status }) {
   );
 }
 
+function HealthButton({ url }) {
+  const [status, setStatus] = useState(null); // null | 'loading' | number | 'cors' | 'error'
+
+  async function handleTest() {
+    setStatus('loading');
+    try {
+      // Try normal CORS fetch first — gives us the real status code
+      const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+      setStatus(res.status);
+    } catch {
+      // CORS or network error — try no-cors to distinguish "up but CORS-blocked" vs "down"
+      try {
+        await fetch(url, { method: 'GET', mode: 'no-cors', cache: 'no-store' });
+        setStatus('cors'); // Server responded but blocked CORS headers
+      } catch {
+        setStatus('error'); // Network error / server down
+      }
+    }
+  }
+
+  const isLoading = status === 'loading';
+  const is2xx = typeof status === 'number' && status >= 200 && status < 300;
+  const isCors = status === 'cors';
+  const isGood = is2xx || isCors;
+
+  return (
+    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+      <button
+        onClick={handleTest}
+        disabled={isLoading}
+        style={{
+          padding: '6px 16px', borderRadius: 6, border: `1px solid ${C.bd}`,
+          background: 'transparent', color: C.tM, fontSize: 12, cursor: isLoading ? 'default' : 'pointer',
+          fontFamily: F, opacity: isLoading ? 0.7 : 1, display: 'inline-flex', alignItems: 'center', gap: 6,
+        }}
+      >
+        {isLoading && (
+          <span style={{
+            width: 10, height: 10, border: '2px solid currentColor', borderTopColor: 'transparent',
+            borderRadius: '50%', display: 'inline-block',
+            animation: 'spin 0.7s linear infinite',
+          }} />
+        )}
+        Test /health
+      </button>
+      {status !== null && !isLoading && (
+        <span style={{ fontSize: 12, fontWeight: 600, color: isGood ? '#10B981' : '#EF4444' }}>
+          {isGood ? '✓' : '✗'} {typeof status === 'number' ? status : isCors ? 'UP' : 'ERR'}
+        </span>
+      )}
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+    </div>
+  );
+}
+
 function ListingCard({ listing, onApprove, onReject, onTogglePause }) {
   const [showReject, setShowReject] = useState(false);
   const [reason, setReason] = useState('');
@@ -123,7 +178,7 @@ function ListingCard({ listing, onApprove, onReject, onTogglePause }) {
               {listing.status === 'paused' ? 'Unpause' : 'Pause'}
             </button>
           )}
-          <a href={`${listing.base_url}/health`} target="_blank" rel="noopener" style={{ padding: '6px 16px', borderRadius: 6, border: `1px solid ${C.bd}`, background: 'transparent', color: C.tD, fontSize: 12, textDecoration: 'none', fontFamily: F, display: 'inline-flex', alignItems: 'center' }}>Test /health</a>
+          <HealthButton url={`${listing.base_url}/health`} />
         </div>
       )}
     </div>
