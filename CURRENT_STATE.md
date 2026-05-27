@@ -113,13 +113,24 @@ Note: check constraints do NOT retroactively reject existing rows — the two in
 **TensorFeed** (`contact@tensorfeed.ai`) — 1 live listing:
 - TensorFeed
 
+**Katsushi / bittensorman** (`katsushi2441@gmail.com`) — 2 live listings (approved 27 May 2026):
+- OSS2API Background Removal
+- URL2AI Agent APIs
+
 ### Pending / conditional
 
-**Katsushi (bittensorman)** `katsushi2441@gmail.com`, URL2AI — 2 listings, both currently `rejected` in DB:
-- OSS2API Background Removal (`825be5d7`) — verified working as of 27 May 2026 (HTTP 402, valid x402 headers, correct pay_to, real USDC asset address on Base)
-- URL2AI Agent APIs (`3919bb77`) — not re-verified yet
+*(none)*
 
-**Condition before approving Katsushi:** Chet wants to think about DDNS hosting risk given 4-attempt track record. Informal condition discussed: provider should move off DDNS to stable hosting within 30 days of approval. Decision pending.
+---
+
+## COMPLETED: Katsushi/bittensorman approved — 27 May 2026, evening UK
+
+**Katsushi (bittensorman)** `katsushi2441@gmail.com` — both listings flipped to `live` at 18:56 UTC.
+
+- **OSS2API Background Removal** (`825be5d7-31b5-4a17-8b5f-f65e62cedc0d`) — `live`, base_url: `https://bittensorman.xyz/oss2api`
+- **URL2AI Agent APIs** (`3919bb77-30a6-415f-91d2-ab56c90a8acb`) — `live`, base_url: `https://bittensorman.xyz/llm2api`
+
+All endpoint checks passed on bittensorman.xyz (moved off DDNS, valid TLS on 443, HTTP 402 on all endpoints, canonical USDC on Base asset, correct pay_to on all 9 endpoints in x402.json). Provider profile slug: `bittensorman` → `https://payapi.market/provider/bittensorman`
 
 ### Rejected today
 
