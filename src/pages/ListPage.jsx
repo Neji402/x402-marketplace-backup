@@ -51,13 +51,27 @@ export default function ListPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
+
+  function validateStep0() {
+    const errors = {};
+    if (!provider.name || provider.name.trim().length === 0)
+      errors.name = 'Please enter your name';
+    if (!provider.email || provider.email.trim().length === 0 || !provider.email.includes('@'))
+      errors.email = 'Please enter a valid email address';
+    if (!provider.wallet_address || !/^0x[a-fA-F0-9]{40}$/.test(provider.wallet_address))
+      errors.wallet_address = 'Please enter a full Base wallet address (0x followed by 40 characters)';
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  }
 
   async function handleSubmit() {
+    if (!validateStep0()) return;
     setSubmitting(true);
     setSubmitError(null);
     try {
       const prov = await createProvider(provider);
-      if (!prov) throw new Error('Failed to create provider account — check your details and try again.');
+      if (!prov) throw new Error('Failed to create provider account. Check your details and try again.');
 
       // Featured tier: create the listing in a "paused" sentinel state
       // (means "awaiting Stripe payment"), then redirect to Stripe Checkout.
@@ -65,7 +79,7 @@ export default function ListPage() {
       // Free tier: create the listing with default status and show success.
       const listingStatus = tier === 'featured' ? 'paused' : undefined;
       const listing = await createListing({ ...api, provider_id: prov.id, status: listingStatus });
-      if (!listing) throw new Error('Failed to create listing — the API details may be invalid.');
+      if (!listing) throw new Error('Failed to create listing. The API details may be invalid.');
 
       setSession(prov.id);
       notifyProviderWelcome(prov);
@@ -83,7 +97,7 @@ export default function ListPage() {
           }),
         });
         const data = await r.json();
-        if (!data?.url) throw new Error('Could not start Stripe Checkout. Your listing was saved — please complete payment from the dashboard.');
+        if (!data?.url) throw new Error('Could not start Stripe Checkout. Your listing was saved. Please complete payment from the dashboard.');
         window.location.href = data.url;
         return; // never falls through to setSubmitted
       }
@@ -101,7 +115,7 @@ export default function ListPage() {
   if (submitted) {
     return (
       <PageShell>
-        <SEOHead title="Listing Submitted — PayAPI Market" path="/list" />
+        <SEOHead title="Listing Submitted | PayAPI Market" path="/list" />
         <div style={{ padding: '80px 32px', textAlign: 'center' }}>
           <div style={{ maxWidth: 520, margin: '0 auto' }}>
             <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(16,185,129,0.1)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, marginBottom: 16, color: '#10B981' }}>✓</div>
@@ -121,7 +135,7 @@ export default function ListPage() {
 
   return (
     <PageShell>
-      <SEOHead title="List Your API — PayAPI Market" description="List your x402-powered API on PayAPI Market. Free to list. Keep 97% of revenue." path="/list" />
+      <SEOHead title="List Your API | PayAPI Market" description="List your x402-powered API on PayAPI Market. Free to list. Keep 97% of revenue." path="/list" />
       <div style={{ padding: '48px 32px' }}>
         <div style={{ maxWidth: 560, margin: '0 auto' }}>
           <h1 style={{ margin: '0 0 6px', fontSize: 28, fontWeight: 700, color: C.t, fontFamily: F }}>List your API</h1>
@@ -141,16 +155,19 @@ export default function ListPage() {
           {step === 0 && (
             <>
               <Field label="Your name">
-                <input style={inputStyle} value={provider.name} onChange={e => uP('name', e.target.value)} placeholder="Jane Smith" />
+                <input style={{ ...inputStyle, borderColor: fieldErrors.name ? '#EF4444' : undefined }} value={provider.name} onChange={e => { uP('name', e.target.value); if (fieldErrors.name) setFieldErrors(prev => ({ ...prev, name: undefined })); }} placeholder="Jane Smith" />
+                {fieldErrors.name && <p style={{ margin: '4px 0 0', fontSize: 12, color: '#EF4444' }}>{fieldErrors.name}</p>}
               </Field>
               <Field label="Email">
-                <input style={inputStyle} type="email" value={provider.email} onChange={e => uP('email', e.target.value)} placeholder="jane@company.com" />
+                <input style={{ ...inputStyle, borderColor: fieldErrors.email ? '#EF4444' : undefined }} type="email" value={provider.email} onChange={e => { uP('email', e.target.value); if (fieldErrors.email) setFieldErrors(prev => ({ ...prev, email: undefined })); }} placeholder="jane@company.com" />
+                {fieldErrors.email && <p style={{ margin: '4px 0 0', fontSize: 12, color: '#EF4444' }}>{fieldErrors.email}</p>}
               </Field>
               <Field label="Company name (optional)">
                 <input style={inputStyle} value={provider.company_name} onChange={e => uP('company_name', e.target.value)} placeholder="Acme Corp" />
               </Field>
               <Field label="Base wallet address (0x… for USDC on Base)">
-                <input style={inputStyle} value={provider.wallet_address} onChange={e => uP('wallet_address', e.target.value)} placeholder="0x..." />
+                <input style={{ ...inputStyle, borderColor: fieldErrors.wallet_address ? '#EF4444' : undefined }} value={provider.wallet_address} onChange={e => { uP('wallet_address', e.target.value); if (fieldErrors.wallet_address) setFieldErrors(prev => ({ ...prev, wallet_address: undefined })); }} placeholder="0x..." />
+                {fieldErrors.wallet_address && <p style={{ margin: '4px 0 0', fontSize: 12, color: '#EF4444' }}>{fieldErrors.wallet_address}</p>}
               </Field>
               <p style={{ fontSize: 12, color: C.tD, marginTop: -8 }}>This is where you'll receive per-request payments via x402.</p>
             </>
@@ -241,7 +258,7 @@ export default function ListPage() {
               {[
                 ['Provider', provider.name],
                 ['Email', provider.email],
-                ['Wallet', provider.wallet_address ? `${provider.wallet_address.slice(0, 8)}...${provider.wallet_address.slice(-6)}` : '—'],
+                ['Wallet', provider.wallet_address ? `${provider.wallet_address.slice(0, 8)}...${provider.wallet_address.slice(-6)}` : '-'],
                 ['API Name', api.name],
                 ['Category', api.category],
                 ['Base URL', api.base_url],
@@ -269,7 +286,7 @@ export default function ListPage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 16 }}>
             <button onClick={() => step > 0 ? setStep(step - 1) : null} style={{ ...btnSecondary, visibility: step === 0 ? 'hidden' : 'visible' }}>Back</button>
             {step < 3 ? (
-              <button onClick={() => setStep(step + 1)} style={btnPrimary}>Continue</button>
+              <button onClick={() => { if (step === 0 && !validateStep0()) return; setStep(step + 1); }} style={btnPrimary}>Continue</button>
             ) : (
               <button onClick={handleSubmit} disabled={submitting} style={{ ...btnPrimary, background: '#10B981', opacity: submitting ? 0.6 : 1 }}>{submitting ? (tier === 'featured' ? 'Redirecting to Stripe…' : 'Submitting…') : (tier === 'featured' ? 'Submit & Pay $49/mo' : 'Submit Listing')}</button>
             )}

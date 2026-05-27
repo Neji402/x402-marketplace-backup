@@ -18,14 +18,14 @@ export default function AboutPage() {
         <H1>The marketplace for the agent economy</H1>
         <P style={{ fontSize: 17, color: C.t }}>
           PayAPI Market is a marketplace for paid APIs designed for AI agents. Providers list once;
-          agents discover and pay per request in USDC over the x402 protocol — no API keys, no contracts,
+          agents discover and pay per request in USDC over the x402 protocol. No API keys, no contracts,
           no monthly subscriptions. Providers keep 97% of every dollar.
         </P>
 
         <H2>The problem</H2>
         <P>
           The API economy was built for human developers. Sign up. Get an API key. Pick a tier. Pay $49/month
-          whether you use it or not. None of that works for AI agents — they don't have credit cards, they don't
+          whether you use it or not. None of that works for AI agents. They don't have credit cards, they don't
           want subscriptions, and they need to discover APIs they've never seen before, on the fly.
         </P>
         <P>
@@ -42,7 +42,7 @@ export default function AboutPage() {
         </P>
         <P>
           List your API once. Every Claude Desktop, Cursor, or custom agent that connects to PayAPI Market
-          can call your endpoints — and pay you in USDC, settled on Base in under a second.
+          can call your endpoints and pay you in USDC, settled on Base in under a second.
         </P>
 
         <H2>For API providers</H2>
@@ -69,30 +69,33 @@ export default function AboutPage() {
 
         <H2>Current APIs</H2>
         <P>
-          11 APIs, 68 endpoints total, across property, weather, companies, vehicles, finance, and HMO licensing:
+          22 APIs, 162 endpoints total, across property, companies, weather, vehicles, finance, HMO licensing, waste collection, air quality, text analytics, and more. The original 11 built by this platform:
         </P>
         <ul style={{ color: C.tM, fontSize: 15, lineHeight: 1.8, paddingLeft: 22 }}>
-          <li><strong style={{ color: C.t }}>UK Data API</strong> — 24 endpoints: Land Registry, EPC, Companies House, DVLA, BoE rates, weather, crime, flood risk</li>
-          <li><strong style={{ color: C.t }}>Email Verification API</strong> — 4 endpoints: SMTP check, disposable-domain filter, catch-all detection</li>
-          <li><strong style={{ color: C.t }}>Company Enrichment API</strong> — 6 endpoints: Companies House lookup, directors, filings, SIC codes, financials</li>
-          <li><strong style={{ color: C.t }}>Postcode & Address Lookup</strong> — 5 endpoints: UK postcode to address, validation, autocomplete, geocoding</li>
-          <li><strong style={{ color: C.t }}>Currency & Crypto API</strong> — 5 endpoints: FX rates, crypto spot prices, historical series</li>
-          <li><strong style={{ color: C.t }}>Screenshot & PDF Capture</strong> — 4 endpoints: headless browser rendering, full-page screenshots, PDF export</li>
-          <li><strong style={{ color: C.t }}>DNS & Domain Intelligence</strong> — 5 endpoints: WHOIS, DNS records, SPF/DKIM/DMARC</li>
-          <li><strong style={{ color: C.t }}>Web Scraper & Content Extractor</strong> — 4 endpoints: HTML to structured data, readability, metadata</li>
-          <li><strong style={{ color: C.t }}>IP Geolocation API</strong> — 4 endpoints: IP to country, city, ASN, ISP</li>
-          <li><strong style={{ color: C.t }}>QR Code API</strong> — 4 endpoints: generation, decoding, styling, batch</li>
-          <li><strong style={{ color: C.t }}>UK HMO Licence API</strong> — 3 endpoints: HMO check by address, search by postcode, full licence details — 86,238 records across 42 UK councils</li>
+          <li><strong style={{ color: C.t }}>UK Data API</strong> - 24 endpoints: Land Registry, EPC, Companies House, DVLA, BoE rates, weather, crime, flood risk</li>
+          <li><strong style={{ color: C.t }}>Email Verification API</strong> - 4 endpoints: SMTP check, disposable-domain filter, catch-all detection</li>
+          <li><strong style={{ color: C.t }}>Company Enrichment API</strong> - 6 endpoints: Companies House lookup, directors, filings, SIC codes, financials</li>
+          <li><strong style={{ color: C.t }}>Postcode & Address Lookup</strong> - 5 endpoints: UK postcode to address, validation, autocomplete, geocoding</li>
+          <li><strong style={{ color: C.t }}>Currency & Crypto API</strong> - 5 endpoints: FX rates, crypto spot prices, historical series</li>
+          <li><strong style={{ color: C.t }}>Screenshot & PDF Capture</strong> - 4 endpoints: headless browser rendering, full-page screenshots, PDF export</li>
+          <li><strong style={{ color: C.t }}>DNS & Domain Intelligence</strong> - 5 endpoints: WHOIS, DNS records, SPF/DKIM/DMARC</li>
+          <li><strong style={{ color: C.t }}>Web Scraper & Content Extractor</strong> - 4 endpoints: HTML to structured data, readability, metadata</li>
+          <li><strong style={{ color: C.t }}>IP Geolocation API</strong> - 4 endpoints: IP to country, city, ASN, ISP</li>
+          <li><strong style={{ color: C.t }}>QR Code API</strong> - 4 endpoints: generation, decoding, styling, batch</li>
+          <li><strong style={{ color: C.t }}>UK HMO Licence API</strong> - 3 endpoints: HMO check by address, search by postcode, full licence details. 124,715 licensed rental records across 65 UK councils</li>
         </ul>
+        <P>
+          Plus 11 independently-listed APIs from the provider community - UK waste collection schedules, air quality data, text analytics, SEC EDGAR filings, US business registry lookups, Lean Six Sigma tools, and more. <Link to="/marketplace" style={{ color: C.ac }}>Browse the full catalogue →</Link>
+        </P>
 
         <H2>Built by a non-developer</H2>
         <P>
-          PayAPI Market was built by Chet Parker — not a software engineer, but someone who sees what's
+          PayAPI Market was built by Chet Parker, not a software engineer, but someone who sees what's
           coming. The agent economy is happening whether the existing API marketplaces want to adapt or not.
           PayAPI Market is what the rails should look like: open, low-fee, agent-native.
         </P>
         <P>
-          If you've built an MCP server or run an API and want to monetise it for AI agents — this is the
+          If you've built an MCP server or run an API and want to monetise it for AI agents, this is the
           fastest way to start.
         </P>
 

@@ -17,6 +17,8 @@ import ListPage from './pages/ListPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import AdminPage from './pages/AdminPage.jsx'
+import ProviderPage from './pages/ProviderPage.jsx'
+import ListingDetailPage from './pages/ListingDetailPage.jsx'
 
 document.body.style.margin = '0'
 document.body.style.padding = '0'
@@ -42,6 +44,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           <Route path="/login" element={<LoginPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/admin" element={<AdminPage />} />
+          <Route path="/provider/:slug" element={<ProviderPage />} />
+          <Route path="/marketplace/:id" element={<ListingDetailPage />} />
         </Routes>
       </BrowserRouter>
     </HelmetProvider>

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import SEOHead from "./components/SEOHead";
 import EmailCapture from "./components/EmailCapture";
-import { getLiveListings } from "./lib/store";
+import { getLiveListings, slugify } from "./lib/store";
 
 // Two-color system: white text + #3B82F6 accent. Legacy color keys
 // (gn/am/gold/pu/rd) are aliased to neutral gray so the rest of the
@@ -21,17 +21,17 @@ const F="'Söhne',-apple-system,sans-serif";
 const M="'Geist Mono','SF Mono',monospace";
 
 const APIS=[
-  {id:"io.github.chetparker/uk-data-api",name:"UK Data API",by:"chetparker",tag:"Property, weather, companies, vehicles, finance — 24 UK government and public data endpoints in one MCP server.",desc:"24 UK data endpoints — Land Registry sold prices, rental yields, stamp duty, EPC, crime, flood risk, planning, council tax, weather, air quality, Companies House, DVLA, MOT, BoE rates, exchange rates, inflation, mortgage calculator. All paid per-request via x402.",ep:24,pr:"$0.001–0.002",net:"Base",cat:"Data",tags:["property","uk","government","companies","vehicles","finance"],st:"live",vf:true,ft:false,tier:"free",url:"https://web-production-18a32.up.railway.app",sse:"https://web-production-18a32.up.railway.app/mcp/sse",c:13000,r:342,up:99.7,ms:142},
-  {id:"io.github.chetparker/email-verify-api",name:"Email Verification API",by:"chetparker",tag:"Verify email addresses in real-time. Syntax, MX, SMTP, disposable detection, catch-all, role-based, quality scoring. 8x cheaper than ZeroBounce.",desc:"4 endpoints for real-time email verification — single verify, bulk verify (up to 100), domain check, MX lookup. Each call runs syntax validation, MX resolution, SMTP RCPT probe, catch-all detection, disposable check against 3500+ domains, role-based pattern detection (45+ patterns), free provider classification, typo suggestion, and a 0–100 quality score. Verdict: valid / invalid / risky / unknown.",ep:4,pr:"$0.001",net:"Base",cat:"Verification",tags:["email","verification","smtp","mx","disposable","deliverability"],st:"live",vf:true,ft:false,tier:"free",url:"https://email-verify-api-production-d262.up.railway.app",sse:"https://email-verify-api-production-d262.up.railway.app/mcp/sse",c:8200,r:191,up:99.8,ms:89},
-  {id:"io.github.chetparker/company-enrich-api",name:"Company Enrichment API",by:"chetparker",tag:"Domain intelligence, tech stack detection, Companies House lookup, officer data, email patterns. 124x cheaper than ZoomInfo.",desc:"6 endpoints for company and domain intelligence — domain enrichment (meta, social links, DNS, email + hosting providers), full company enrichment (Companies House + officers + domain data), email pattern guessing, UK officer lookup, UK filing history, and pure tech-stack detection across 55+ signatures (frameworks, CMS, e-commerce, analytics, marketing, payments, monitoring, CDN).",ep:6,pr:"$0.003–0.005",net:"Base",cat:"Intelligence",tags:["company","domain","enrichment","tech-stack","officers","companies-house"],st:"live",vf:true,ft:false,tier:"free",url:"https://company-enrich-api-production.up.railway.app",sse:"https://company-enrich-api-production.up.railway.app/mcp/sse",c:5700,r:266,up:99.5,ms:156},
-  {id:"io.github.chetparker/postcode-api",name:"Postcode & Address Lookup API",by:"chetparker",tag:"UK postcode lookup, address search, coordinates, council data, nearest postcodes. Powered by Ordnance Survey.",desc:"5 endpoints for UK postcode and address intelligence — full postcode lookup (coordinates, council, ward, parliamentary constituency, region), free-text address search, nearest postcodes within a radius (lat/lng), validity check, and partial-postcode autocomplete. Backed by Ordnance Survey-derived data.",ep:5,pr:"$0.001",net:"Base",cat:"Data",tags:["uk","postcode","address","geocoding","council","constituency"],st:"live",vf:true,ft:false,tier:"free",url:"https://postcode-api-production.up.railway.app",sse:"https://postcode-api-production.up.railway.app/mcp/sse",c:11400,r:266,up:99.9,ms:45},
-  {id:"io.github.chetparker/currency-api",name:"Currency & Crypto API",by:"chetparker",tag:"Real-time FX rates from ECB, currency conversion, historical rates, crypto prices via CoinGecko.",desc:"5 endpoints for fiat and crypto pricing — latest ECB exchange rates for any base currency, fast amount conversion, historical rates back to 1999, single-coin crypto price lookup, and batch crypto pricing for up to 50 coins at once. Per-key TTL cache (1h fiat, 30s crypto) keeps upstream load minimal.",ep:5,pr:"$0.001",net:"Base",cat:"Data",tags:["currency","fx","ecb","crypto","coingecko","conversion"],st:"live",vf:true,ft:false,tier:"free",url:"https://currency-api-production-4a8d.up.railway.app",sse:"https://currency-api-production-4a8d.up.railway.app/mcp/sse",c:9100,r:212,up:99.6,ms:78},
-  {id:"io.github.chetparker/screenshot-api",name:"Screenshot & PDF Capture API",by:"chetparker",tag:"Capture website screenshots and PDFs programmatically. Full page, element, and viewport options via Playwright.",desc:"4 endpoints for headless web capture — viewport screenshot, full-page screenshot (scrolled), PDF render with print emulation, and CSS-selected element capture. Powered by Playwright + Chromium with one warm browser instance per process. Returns base64-encoded binary in JSON to keep the x402 envelope consistent.",ep:4,pr:"$0.002",net:"Base",cat:"Intelligence",tags:["screenshot","pdf","playwright","chromium","headless","capture"],st:"live",vf:true,ft:false,tier:"free",url:"https://screenshot-api-production-fe7e.up.railway.app",sse:"https://screenshot-api-production-fe7e.up.railway.app/mcp/sse",c:3400,r:159,up:99.2,ms:312},
-  {id:"io.github.chetparker/dns-intel-api",name:"DNS & Domain Intelligence API",by:"chetparker",tag:"Full DNS records, WHOIS lookup, SSL certificate details, subdomain discovery via certificate transparency.",desc:"5 endpoints for DNS and domain intelligence — every common record type (A, AAAA, MX, TXT, NS, SOA, CNAME), WHOIS registration metadata, live SSL certificate inspection (issuer, validity, SANs, days remaining), Certificate Transparency-log subdomain discovery via crt.sh, and reverse-IP lookup with PTR fallback.",ep:5,pr:"$0.002",net:"Base",cat:"Intelligence",tags:["dns","whois","ssl","certificate","subdomains","crt-sh","reverse-ip"],st:"live",vf:true,ft:false,tier:"free",url:"https://dns-intel-api-production.up.railway.app",sse:"https://dns-intel-api-production.up.railway.app/mcp/sse",c:4800,r:224,up:99.4,ms:134},
-  {id:"io.github.chetparker/web-scraper-api",name:"Web Scraper & Content Extractor API",by:"chetparker",tag:"Extract clean text, links, metadata, and structured content from any URL. Built for RAG pipelines and research agents.",desc:"4 endpoints for HTML scraping — clean main-content text extraction (boilerplate stripped: nav/footer/sidebar/ads), all links split into internal and external with anchor text, full page metadata (title, OG/Twitter tags, canonical, language, author, dates), and structured extraction (heading hierarchy, lists, tables as 2D arrays, images with alt text). Powered by httpx + BeautifulSoup4 + lxml.",ep:4,pr:"$0.002",net:"Base",cat:"Tools",tags:["scraping","html","rag","content-extraction","metadata","crawling"],st:"live",vf:true,ft:false,tier:"free",url:"https://web-scraper-api-production-bf20.up.railway.app",sse:"https://web-scraper-api-production-bf20.up.railway.app/mcp/sse",c:6300,r:294,up:99.3,ms:198},
-  {id:"io.github.chetparker/ip-geo-api",name:"IP Geolocation API",by:"chetparker",tag:"IP address to location, ISP, timezone, and datacenter detection. Batch lookup for up to 20 IPs.",desc:"4 endpoints for IP geolocation — single IP lookup (country, region, city, ISP, ASN, lat/lng, timezone, datacenter heuristic), batch lookup of up to 20 IPs in parallel, caller's-IP introspection (via x-forwarded-for chain), and great-circle distance between two IPs in km/miles. Backed by ip-api.com (primary) with ipapi.co fallback.",ep:4,pr:"$0.001",net:"Base",cat:"Data",tags:["ip","geolocation","geoip","asn","datacenter","timezone"],st:"live",vf:true,ft:false,tier:"free",url:"https://ip-geo-api-production.up.railway.app",sse:"https://ip-geo-api-production.up.railway.app/mcp/sse",c:7600,r:177,up:99.7,ms:67},
-  {id:"io.github.chetparker/qr-api",name:"QR Code API",by:"chetparker",tag:"Generate and decode QR codes. Custom colours, sizes, batch generation. Returns base64 PNG.",desc:"4 endpoints for QR code generation and decoding — basic generation with default styling, fully styled generation (custom hex colours, module size, border, error-correction level), batch generation of up to 20 codes per call, and image decoding via libzbar (returns content + bounding boxes for any QR codes detected). Returns base64 PNG to keep the x402 envelope consistent.",ep:4,pr:"$0.001",net:"Base",cat:"Tools",tags:["qr","qrcode","barcode","generation","decoding","libzbar"],st:"live",vf:true,ft:false,tier:"free",url:"https://qr-api-production-1836.up.railway.app",sse:"https://qr-api-production-1836.up.railway.app/mcp/sse",c:2900,r:68,up:99.9,ms:23},
-  {id:"io.github.chetparker/hmo-api",name:"UK HMO Licence API",by:"chetparker",tag:"UK HMO licence checks. Pay-per-call. No API keys.",desc:"3 endpoints covering 86,238 licensed HMOs across 42 UK councils — check a single address for HMO status, search all licences in a postcode, and retrieve full licence details including licensee, expiry date, and max occupancy. Coverage spans London boroughs (Camden, Tower Hamlets, Newham, Barnet, Hounslow, Lewisham, Bexley), Edinburgh, Glasgow, Cardiff, Newport, Brighton, Sheffield, Leeds, Salford, Bath, Cambridge, Oxford, Nottingham, and more. Essential for letting agents, property buyers, and compliance tools.",ep:3,pr:"$0.020–0.040",net:"Base",cat:"Data",tags:["hmo","property","uk","licensing","landlords","compliance"],st:"live",vf:true,ft:false,tier:"free",url:"https://hmo.payapi.market",sse:"https://hmo.payapi.market/mcp/sse",c:1800,r:54,up:99.8,ms:220},
+  {id:"io.github.chetparker/uk-data-api",name:"UK Data API",by:"chetparker",tag:"Property, weather, companies, vehicles, finance - 24 UK government and public data endpoints in one MCP server.",desc:"24 UK data endpoints: Land Registry sold prices, rental yields, stamp duty, EPC, crime, flood risk, planning, council tax, weather, air quality, Companies House, DVLA, MOT, BoE rates, exchange rates, inflation, mortgage calculator. All paid per-request via x402.",ep:24,pr:"$0.001–0.002",net:"Base",cat:"Data",tags:["property","uk","government","companies","vehicles","finance"],st:"live",vf:true,ft:false,tier:"free",url:"https://web-production-18a32.up.railway.app",sse:"https://web-production-18a32.up.railway.app/mcp/sse",c:13000,r:342,up:99.7,ms:142},
+  {id:"io.github.chetparker/email-verify-api",name:"Email Verification API",by:"chetparker",tag:"Verify email addresses in real-time. Syntax, MX, SMTP, disposable detection, catch-all, role-based, quality scoring. 8x cheaper than ZeroBounce.",desc:"4 endpoints for real-time email verification: single verify, bulk verify (up to 100), domain check, MX lookup. Each call runs syntax validation, MX resolution, SMTP RCPT probe, catch-all detection, disposable check against 3500+ domains, role-based pattern detection (45+ patterns), free provider classification, typo suggestion, and a 0–100 quality score. Verdict: valid / invalid / risky / unknown.",ep:4,pr:"$0.001",net:"Base",cat:"Verification",tags:["email","verification","smtp","mx","disposable","deliverability"],st:"live",vf:true,ft:false,tier:"free",url:"https://email-verify-api-production-d262.up.railway.app",sse:"https://email-verify-api-production-d262.up.railway.app/mcp/sse",c:8200,r:191,up:99.8,ms:89},
+  {id:"io.github.chetparker/company-enrich-api",name:"Company Enrichment API",by:"chetparker",tag:"Domain intelligence, tech stack detection, Companies House lookup, officer data, email patterns. 124x cheaper than ZoomInfo.",desc:"6 endpoints for company and domain intelligence: domain enrichment (meta, social links, DNS, email + hosting providers), full company enrichment (Companies House + officers + domain data), email pattern guessing, UK officer lookup, UK filing history, and pure tech-stack detection across 55+ signatures (frameworks, CMS, e-commerce, analytics, marketing, payments, monitoring, CDN).",ep:6,pr:"$0.003–0.005",net:"Base",cat:"Intelligence",tags:["company","domain","enrichment","tech-stack","officers","companies-house"],st:"live",vf:true,ft:false,tier:"free",url:"https://company-enrich-api-production.up.railway.app",sse:"https://company-enrich-api-production.up.railway.app/mcp/sse",c:5700,r:266,up:99.5,ms:156},
+  {id:"io.github.chetparker/postcode-api",name:"Postcode & Address Lookup API",by:"chetparker",tag:"UK postcode lookup, address search, coordinates, council data, nearest postcodes. Powered by Ordnance Survey.",desc:"5 endpoints for UK postcode and address intelligence: full postcode lookup (coordinates, council, ward, parliamentary constituency, region), free-text address search, nearest postcodes within a radius (lat/lng), validity check, and partial-postcode autocomplete. Backed by Ordnance Survey-derived data.",ep:5,pr:"$0.001",net:"Base",cat:"Data",tags:["uk","postcode","address","geocoding","council","constituency"],st:"live",vf:true,ft:false,tier:"free",url:"https://postcode-api-production.up.railway.app",sse:"https://postcode-api-production.up.railway.app/mcp/sse",c:11400,r:266,up:99.9,ms:45},
+  {id:"io.github.chetparker/currency-api",name:"Currency & Crypto API",by:"chetparker",tag:"Real-time FX rates from ECB, currency conversion, historical rates, crypto prices via CoinGecko.",desc:"5 endpoints for fiat and crypto pricing: latest ECB exchange rates for any base currency, fast amount conversion, historical rates back to 1999, single-coin crypto price lookup, and batch crypto pricing for up to 50 coins at once. Per-key TTL cache (1h fiat, 30s crypto) keeps upstream load minimal.",ep:5,pr:"$0.001",net:"Base",cat:"Data",tags:["currency","fx","ecb","crypto","coingecko","conversion"],st:"live",vf:true,ft:false,tier:"free",url:"https://currency-api-production-4a8d.up.railway.app",sse:"https://currency-api-production-4a8d.up.railway.app/mcp/sse",c:9100,r:212,up:99.6,ms:78},
+  {id:"io.github.chetparker/screenshot-api",name:"Screenshot & PDF Capture API",by:"chetparker",tag:"Capture website screenshots and PDFs programmatically. Full page, element, and viewport options via Playwright.",desc:"4 endpoints for headless web capture: viewport screenshot, full-page screenshot (scrolled), PDF render with print emulation, and CSS-selected element capture. Powered by Playwright + Chromium with one warm browser instance per process. Returns base64-encoded binary in JSON to keep the x402 envelope consistent.",ep:4,pr:"$0.002",net:"Base",cat:"Intelligence",tags:["screenshot","pdf","playwright","chromium","headless","capture"],st:"live",vf:true,ft:false,tier:"free",url:"https://screenshot-api-production-fe7e.up.railway.app",sse:"https://screenshot-api-production-fe7e.up.railway.app/mcp/sse",c:3400,r:159,up:99.2,ms:312},
+  {id:"io.github.chetparker/dns-intel-api",name:"DNS & Domain Intelligence API",by:"chetparker",tag:"Full DNS records, WHOIS lookup, SSL certificate details, subdomain discovery via certificate transparency.",desc:"5 endpoints for DNS and domain intelligence: every common record type (A, AAAA, MX, TXT, NS, SOA, CNAME), WHOIS registration metadata, live SSL certificate inspection (issuer, validity, SANs, days remaining), Certificate Transparency-log subdomain discovery via crt.sh, and reverse-IP lookup with PTR fallback.",ep:5,pr:"$0.002",net:"Base",cat:"Intelligence",tags:["dns","whois","ssl","certificate","subdomains","crt-sh","reverse-ip"],st:"live",vf:true,ft:false,tier:"free",url:"https://dns-intel-api-production.up.railway.app",sse:"https://dns-intel-api-production.up.railway.app/mcp/sse",c:4800,r:224,up:99.4,ms:134},
+  {id:"io.github.chetparker/web-scraper-api",name:"Web Scraper & Content Extractor API",by:"chetparker",tag:"Extract clean text, links, metadata, and structured content from any URL. Built for RAG pipelines and research agents.",desc:"4 endpoints for HTML scraping: clean main-content text extraction (boilerplate stripped: nav/footer/sidebar/ads), all links split into internal and external with anchor text, full page metadata (title, OG/Twitter tags, canonical, language, author, dates), and structured extraction (heading hierarchy, lists, tables as 2D arrays, images with alt text). Powered by httpx + BeautifulSoup4 + lxml.",ep:4,pr:"$0.002",net:"Base",cat:"Tools",tags:["scraping","html","rag","content-extraction","metadata","crawling"],st:"live",vf:true,ft:false,tier:"free",url:"https://web-scraper-api-production-bf20.up.railway.app",sse:"https://web-scraper-api-production-bf20.up.railway.app/mcp/sse",c:6300,r:294,up:99.3,ms:198},
+  {id:"io.github.chetparker/ip-geo-api",name:"IP Geolocation API",by:"chetparker",tag:"IP address to location, ISP, timezone, and datacenter detection. Batch lookup for up to 20 IPs.",desc:"4 endpoints for IP geolocation: single IP lookup (country, region, city, ISP, ASN, lat/lng, timezone, datacenter heuristic), batch lookup of up to 20 IPs in parallel, caller's-IP introspection (via x-forwarded-for chain), and great-circle distance between two IPs in km/miles. Backed by ip-api.com (primary) with ipapi.co fallback.",ep:4,pr:"$0.001",net:"Base",cat:"Data",tags:["ip","geolocation","geoip","asn","datacenter","timezone"],st:"live",vf:true,ft:false,tier:"free",url:"https://ip-geo-api-production.up.railway.app",sse:"https://ip-geo-api-production.up.railway.app/mcp/sse",c:7600,r:177,up:99.7,ms:67},
+  {id:"io.github.chetparker/qr-api",name:"QR Code API",by:"chetparker",tag:"Generate and decode QR codes. Custom colours, sizes, batch generation. Returns base64 PNG.",desc:"4 endpoints for QR code generation and decoding: basic generation with default styling, fully styled generation (custom hex colours, module size, border, error-correction level), batch generation of up to 20 codes per call, and image decoding via libzbar (returns content + bounding boxes for any QR codes detected). Returns base64 PNG to keep the x402 envelope consistent.",ep:4,pr:"$0.001",net:"Base",cat:"Tools",tags:["qr","qrcode","barcode","generation","decoding","libzbar"],st:"live",vf:true,ft:false,tier:"free",url:"https://qr-api-production-1836.up.railway.app",sse:"https://qr-api-production-1836.up.railway.app/mcp/sse",c:2900,r:68,up:99.9,ms:23},
+  {id:"io.github.chetparker/hmo-api",name:"UK HMO Licence API",by:"chetparker",tag:"UK licensed rental records. Pay-per-call. No API keys.",desc:"3 endpoints covering 124,715 licensed rental records across 65 UK councils: check a single address for HMO status, search all licences in a postcode, and retrieve full licence details including licensee, expiry date, and max occupancy. Coverage includes London boroughs (Southwark, Lambeth, Camden, Tower Hamlets, Newham, Barnet, Hounslow, Lewisham, Croydon, Bexley), Edinburgh, Glasgow, Cardiff, Newport, Brighton, Sheffield, Leeds, Salford, Bath, Cambridge, Oxford, Nottingham, and more. Covers mandatory HMOs, additional licensing, and selective licensing schemes. Essential for letting agents, property buyers, and compliance tools.",ep:3,pr:"$0.020–0.040",net:"Base",cat:"Data",tags:["hmo","property","uk","licensing","landlords","compliance"],st:"live",vf:true,ft:false,tier:"free",url:"https://hmo.payapi.market",sse:"https://hmo.payapi.market/mcp/sse",c:1800,r:54,up:99.8,ms:220},
 ];
 
 const CATS=["All","Data","Verification","Intelligence","Tools"];
@@ -44,13 +44,16 @@ const Mt=({v,l,large})=><div style={{textAlign:"left"}}>
   <div style={{fontSize:large?11:10,color:C.tD,marginTop:3}}>{l}</div>
 </div>;
 
+const isProviderListing=(id)=>/^[0-9a-f]{8}-[0-9a-f]{4}/.test(id);
+
 const Card=({a,idx=0,onClick})=>{
   const[h,sH]=useState(false);
-  // Subtle layout variation: every 3rd card emphasizes the description
-  // and tucks the meta line above it instead of below the title.
   const variant=idx%3===2?"emphasis":"default";
   const live=a.st==="live";
-  return <div onClick={()=>onClick(a)} onMouseEnter={()=>sH(true)} onMouseLeave={()=>sH(false)} style={{
+  const isProvider=isProviderListing(a.id);
+  const provSlug=isProvider?slugify(a.by):"";
+
+  const inner=<div onMouseEnter={()=>sH(true)} onMouseLeave={()=>sH(false)} style={{
     background:C.sf,
     border:`1px solid ${h?C.bdH:C.bd}`,
     borderRadius:10,padding:"22px 24px",cursor:"pointer",
@@ -61,7 +64,9 @@ const Card=({a,idx=0,onClick})=>{
       <div style={{flex:1,minWidth:0}}>
         <h3 style={{margin:0,fontSize:16,fontWeight:600,color:C.t,fontFamily:F,letterSpacing:"-0.01em"}}>{a.name}</h3>
         <div style={{fontSize:12,color:C.tD,marginTop:2}}>
-          {a.by}
+          {isProvider
+            ?<Link to={`/provider/${provSlug}`} onClick={e=>e.stopPropagation()} style={{color:C.tM,textDecoration:"none"}}>{a.by}</Link>
+            :a.by}
           {a.vf&&<span style={{marginLeft:8,color:C.tM}}>✓ verified</span>}
         </div>
       </div>
@@ -81,6 +86,11 @@ const Card=({a,idx=0,onClick})=>{
       <span>{a.net}</span>
     </div>
   </div>;
+
+  if(isProvider){
+    return <Link to={`/marketplace/${a.id}`} style={{textDecoration:"none",display:"block"}}>{inner}</Link>;
+  }
+  return <div onClick={()=>onClick(a)}>{inner}</div>;
 };
 
 const Detail=({a,onClose})=>{
@@ -140,8 +150,8 @@ const Detail=({a,onClose})=>{
 
 const Pricing=({onClose,onSelect})=>{
   const tiers=[
-    {key:"free",name:"Free",price:"$0",period:"forever",fee:"3%",color:C.ac,features:["Listed in directory","Searchable by agents","MCP Registry sync","Per-request USDC payouts","3% platform fee — you keep 97%"]},
-    {key:"featured",name:"Featured",price:"$49",period:"/month",fee:"2.5%",color:C.gold,pop:true,features:["Everything in Free","★ Featured badge + gold card","Always first in results","Highlighted in all categories","Reduced 2.5% fee — you keep 97.5%"]},
+    {key:"free",name:"Free",price:"$0",period:"forever",fee:"3%",color:C.ac,features:["Listed in directory","Searchable by agents","MCP Registry sync","Per-request USDC payouts","3% platform fee. You keep 97%"]},
+    {key:"featured",name:"Featured",price:"$49",period:"/month",fee:"2.5%",color:C.gold,pop:true,features:["Everything in Free","★ Featured badge + gold card","Always first in results","Highlighted in all categories","Reduced 2.5% fee. You keep 97.5%"]},
   ];
   return <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.6)",backdropFilter:"blur(4px)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:200}} onClick={onClose}>
     <div onClick={e=>e.stopPropagation()} style={{background:C.bg2,border:`1px solid ${C.bd}`,borderRadius:16,padding:"32px 36px",width:"min(780px,94vw)",maxHeight:"90vh",overflowY:"auto"}}>
@@ -212,8 +222,8 @@ const RegModal=({onClose})=>{
       {step===1&&<div>
         <p style={{fontSize:13,color:C.tM,margin:"0 0 16px"}}>Choose how you want to appear on the marketplace.</p>
         {[
-          {key:"free",name:"Free",price:"$0",fee:"3%",desc:"Listed in directory, searchable by agents — you keep 97%",color:C.ac},
-          {key:"featured",name:"Featured",price:"$49/mo",fee:"2.5%",desc:"★ badge, always first, gold card, reduced fee — you keep 97.5%",color:C.gold},
+          {key:"free",name:"Free",price:"$0",fee:"3%",desc:"Listed in directory, searchable by agents. You keep 97%",color:C.ac},
+          {key:"featured",name:"Featured",price:"$49/mo",fee:"2.5%",desc:"★ badge, always first, gold card, reduced fee. You keep 97.5%",color:C.gold},
         ].map(t=><div key={t.key} onClick={()=>setTier(t.key)} style={{
           background:tier===t.key?C.sf2:C.sf,
           border:`1.5px solid ${tier===t.key?(t.color===C.tM?C.ac:t.color):C.bd}`,
@@ -244,7 +254,7 @@ const RegModal=({onClose})=>{
           <div style={{padding:"10px 0 0",fontSize:12,color:C.tD}}>+ 18 more from /mcp/config</div>
         </div>
         <div style={{background:selTier.color===C.tD?C.acD:TIERS[tier].bg,border:`1px solid ${selTier.color===C.tD?C.acM:TIERS[tier].border}`,borderRadius:10,padding:14,marginTop:14,fontSize:13,color:selTier.color===C.tD?C.ac:TIERS[tier].color,lineHeight:1.5}}>
-          {tier==="featured"?"Featured: ★ badge, gold card, first in results. Reduced 2.5% fee — you keep 97.5%.":"Free listing: searchable by agents. 3% fee — you keep 97%."}
+          {tier==="featured"?"Featured: ★ badge, gold card, first in results. Reduced 2.5% fee. You keep 97.5%.":"Free listing: searchable by agents. 3% fee. You keep 97%."}
         </div>
       </div>}
 
@@ -284,7 +294,7 @@ export default function App(){
         return {
           id:l.id,name:l.name,by:prov?prov.name:"provider",
           tag:l.description||"",desc:l.description||"",
-          ep:l.endpoints_count||0,pr:`$${l.price_min}–$${l.price_max}`,
+          ep:l.endpoints_count||0,pr:(parseFloat(l.price_min)===parseFloat(l.price_max)?`$${l.price_min}`:`$${l.price_min}–$${l.price_max}`),
           net:l.network||"Base",cat:l.category||"Data",
           tags:[l.category?.toLowerCase()].filter(Boolean),
           st:"live",vf:true,ft:false,
@@ -319,8 +329,8 @@ export default function App(){
   const f=[...featured,...rest];
 
   const T={
-    apis:APIS.length,
-    tools:APIS.reduce((s,a)=>s+a.ep,0),
+    apis:APIS.length+providerListings.length,
+    tools:APIS.reduce((s,a)=>s+a.ep,0)+providerListings.reduce((s,a)=>s+a.ep,0),
   };
 
   return <div style={{minHeight:"100vh",background:C.bg,color:C.t,fontFamily:F,position:"relative",overflow:"hidden"}}>

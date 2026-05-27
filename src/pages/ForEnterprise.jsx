@@ -15,6 +15,7 @@ const APIS = [
   { name: 'Web Scraper & Content Extractor', tools: 4, price: '$0.002' },
   { name: 'IP Geolocation API', tools: 4, price: '$0.001' },
   { name: 'QR Code API', tools: 4, price: '$0.001' },
+  { name: 'UK HMO Licence API', tools: 3, price: '$0.020–0.040' },
 ];
 
 const COMPARISON = [
@@ -45,8 +46,8 @@ export default function ForEnterprise() {
   return (
     <PageShell>
       <SEOHead
-        title="Replace £15K/Year Data Subscriptions — PayAPI Market for Enterprise"
-        description="Your AI agents get the same data for fractions of a penny. No contracts. No procurement. No sales calls. 10 APIs, 65 tools, pay-per-request in USDC."
+        title="Replace £15K/Year Data Subscriptions | PayAPI Market for Enterprise"
+        description="Your AI agents get the same data for fractions of a penny. No contracts. No procurement. No sales calls. 22 APIs, 162 endpoints, pay-per-request in USDC."
         path="/enterprises"
       />
       <div style={{ padding: '60px 32px' }}>
@@ -108,11 +109,11 @@ export default function ForEnterprise() {
             </table>
           </div>
 
-          {/* 10 APIs */}
+          {/* APIs */}
           <h2 style={{ margin: '0 0 16px', fontSize: 26, fontWeight: 800, color: C.t, fontFamily: F }}>
-            10 APIs Available Now
+            22 APIs Available Now
           </h2>
-          <div style={{ background: C.sf, border: `1px solid ${C.bd}`, borderRadius: 14, padding: '8px 0', marginBottom: 48 }}>
+          <div style={{ background: C.sf, border: `1px solid ${C.bd}`, borderRadius: 14, padding: '8px 0', marginBottom: 12 }}>
             {APIS.map((api, i) => (
               <div key={i} style={{
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -127,6 +128,9 @@ export default function ForEnterprise() {
               </div>
             ))}
           </div>
+          <p style={{ margin: '0 0 48px', fontSize: 13, color: C.tD }}>
+            Plus 11 independently-listed APIs from the provider community. <Link to="/marketplace" style={{ color: C.ac, textDecoration: 'none' }}>Browse all 22 APIs →</Link>
+          </p>
 
           {/* How it works */}
           <h2 style={{ margin: '0 0 12px', fontSize: 26, fontWeight: 800, color: C.t, fontFamily: F }}>
@@ -134,7 +138,7 @@ export default function ForEnterprise() {
           </h2>
           {[
             'Point your AI agent (Claude, Cursor, custom) at our MCP endpoint. One config line.',
-            'The agent discovers all 65 tools automatically. No integration per API.',
+            'The agent discovers all 162 tools automatically. No integration per API.',
             'Each call costs fractions of a cent in USDC. No invoices, no procurement, no vendor onboarding.',
             'Scale from 10 requests to 10 million. Same price per call. No tier negotiations.',
           ].map((text, i) => (

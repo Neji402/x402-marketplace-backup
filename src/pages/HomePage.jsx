@@ -3,6 +3,10 @@ import { Link } from 'react-router-dom';
 import PageShell from '../components/PageShell';
 import SEOHead from '../components/SEOHead';
 import { C, F, M } from '../theme';
+import { getLiveStats } from '../lib/store';
+
+const HARDCODED_APIS = 11;      // Chet's original launch APIs in App.jsx
+const HARDCODED_ENDPOINTS = 68; // endpoints for those 11 APIs
 
 // ─── Try-it-now terminal demo ───
 const TERM_CSS = `
@@ -89,7 +93,7 @@ function TerminalDemo() {
   return (
     <div className="try-wrap">
       <div style={{ textAlign: 'center' }}>
-        <div className="try-label"><span className="try-label-dot" /> Try it now — live x402 call</div>
+        <div className="try-label"><span className="try-label-dot" /> Try it now - live x402 call</div>
       </div>
       <div className="term" role="img" aria-label="Animated terminal demo: an AI agent calls the postcode API, receives a 402 Payment Required, pays $0.001 USDC on Base, and gets a JSON response.">
         <div className="term-bar">
@@ -98,7 +102,7 @@ function TerminalDemo() {
             <span className="term-dot term-dot-y" />
             <span className="term-dot term-dot-g" />
           </div>
-          <span className="term-title">agent — payapi.market</span>
+          <span className="term-title">agent - payapi.market</span>
         </div>
         <div className="term-body">
           <div className="term-line">
@@ -144,14 +148,19 @@ function TerminalDemo() {
 }
 
 // ─── Page ───
-const STATS = [
-  { v: '10', l: 'Live APIs' },
-  { v: '65', l: 'Endpoints' },
-  { v: '$4K+', l: 'Monthly revenue' },
-  { v: '97%', l: 'Kept by providers' },
-];
-
 export default function HomePage() {
+  const [liveStats, setLiveStats] = useState({ liveApis: 11, liveEndpoints: 94 });
+  useEffect(() => { getLiveStats().then(s => setLiveStats(s)); }, []);
+  const totalApis = HARDCODED_APIS + liveStats.liveApis;
+  const totalEndpoints = HARDCODED_ENDPOINTS + liveStats.liveEndpoints;
+
+  const STATS = [
+    { v: String(totalApis), l: 'Live APIs' },
+    { v: String(totalEndpoints), l: 'Endpoints' },
+    { v: '$4K+', l: 'Monthly revenue' },
+    { v: '97%', l: 'Kept by providers' },
+  ];
+
   return (
     <PageShell>
       <SEOHead page="home" />
@@ -175,7 +184,7 @@ export default function HomePage() {
           }}>
             Turn your data into a money-making API
             <span style={{ display: 'block', color: C.tM, fontSize: '0.58em', fontWeight: 600, marginTop: 10, letterSpacing: '-0.015em' }}>
-              — the UK's x402 marketplace
+              - the UK's x402 marketplace
             </span>
           </h1>
           <p style={{
@@ -219,7 +228,7 @@ export default function HomePage() {
                 border: '1px solid #1D4ED8',
               }}
             >
-              List your API — free
+              List your API - free
             </Link>
             <Link
               to="/marketplace"

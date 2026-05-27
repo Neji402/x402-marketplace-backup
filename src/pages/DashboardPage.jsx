@@ -84,8 +84,8 @@ function Dashboard({ provider, onLogout, stripeStatus }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 32 }}>
         <StatCard value="$0" label="Total revenue (USDC)" />
-        <StatCard value="—" label="30d requests" />
-        <StatCard value="—" label="Uptime" />
+        <StatCard value="-" label="30d requests" />
+        <StatCard value="-" label="Uptime" />
         <StatCard value={liveCount} label="Live APIs" />
       </div>
 
@@ -109,7 +109,7 @@ function Dashboard({ provider, onLogout, stripeStatus }) {
         }}>
           <div>
             <div style={{ fontSize: 14, fontWeight: 600, color: C.t }}>Go Featured</div>
-            <div style={{ fontSize: 13, color: C.tM, marginTop: 2 }}>$49/mo — priority placement, reduced 2.5% fee.</div>
+            <div style={{ fontSize: 13, color: C.tM, marginTop: 2 }}>$49/mo. Priority placement, reduced 2.5% fee.</div>
           </div>
           <button onClick={handleUpgrade} disabled={upgrading} style={{
             padding: '8px 18px', borderRadius: 8, border: 'none',
@@ -239,7 +239,7 @@ export default function DashboardPage() {
 
   return (
     <PageShell>
-      <SEOHead title="Provider Dashboard — PayAPI Market" path="/dashboard" noindex />
+      <SEOHead title="Provider Dashboard | PayAPI Market" path="/dashboard" noindex />
       <Dashboard provider={provider} onLogout={handleLogout} stripeStatus={stripeStatus} />
     </PageShell>
   );

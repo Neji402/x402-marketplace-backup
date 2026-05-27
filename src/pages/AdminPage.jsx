@@ -355,7 +355,7 @@ export default function AdminPage() {
 
   return (
     <PageShell>
-      <SEOHead title="Admin — PayAPI Market" path="/admin" noindex />
+      <SEOHead title="Admin | PayAPI Market" path="/admin" noindex />
       {authed ? <AdminPanel /> : <PasswordGate onAuth={() => setAuthed(true)} />}
     </PageShell>
   );

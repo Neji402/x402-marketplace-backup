@@ -4,7 +4,7 @@ export default function ForDevelopers() {
   return (
     <AudienceTemplate
       seo={{
-        title: 'Turn Your Expertise Into Passive Revenue — PayAPI Market for Developers',
+        title: 'Turn Your Expertise Into Passive Revenue | PayAPI Market for Developers',
         description: 'You\'ve built APIs your whole career. Now wrap them once, list them on PayAPI Market, and earn USDC every time an AI agent calls them.',
         path: '/developers',
       }}
@@ -21,7 +21,7 @@ export default function ForDevelopers() {
       sections={[
         {
           title: 'Why this matters now',
-          body: `For 20 years the only way to monetise your domain expertise was: build a SaaS, get customers, support customers. The agent economy collapses that loop. You wrap your knowledge in an API, list it once, and every AI agent on the network is a potential customer — without you ever talking to them.\n\nPayAPI Market is the distribution layer. We handle discovery (MCP), payments (x402), and analytics. You handle what you're good at: shipping the API.`,
+          body: `For 20 years the only way to monetise your domain expertise was: build a SaaS, get customers, support customers. The agent economy collapses that loop. You wrap your knowledge in an API, list it once, and every AI agent on the network is a potential customer, without you ever talking to them.\n\nPayAPI Market is the distribution layer. We handle discovery (MCP), payments (x402), and analytics. You handle what you're good at: shipping the API.`,
         },
         {
           title: 'Things that work well as paid APIs',
@@ -38,10 +38,10 @@ export default function ForDevelopers() {
           title: 'The build process',
           body: '',
           list: [
-            'Pick an idea — anything you already know well',
-            'Build the API (Node, Python, Go — anything that speaks HTTP)',
+            'Pick an idea - anything you already know well',
+            'Build the API (Node, Python, Go - anything that speaks HTTP)',
             'Wrap it in an MCP server using our template',
-            'Add x402 payment middleware — one decorator per route',
+            'Add x402 payment middleware - one decorator per route',
             'Deploy to Railway / Vercel / Fly / wherever',
             'Submit the URL to PayAPI Market',
             'Start earning USDC',
@@ -49,7 +49,7 @@ export default function ForDevelopers() {
         },
         {
           title: 'Realistic numbers',
-          body: 'A small API with 20 endpoints, modest traffic (500 calls/day per endpoint, $0.005 each) earns ~$1,500/mo gross — $1,455/mo net. Build five of those over a year and you\'re at six figures of mostly passive USDC. The calculator on this site lets you plug in your own numbers.',
+          body: 'A small API with 20 endpoints, modest traffic (500 calls/day per endpoint, $0.005 each) earns ~$1,500/mo gross ($1,455/mo net). Build five of those over a year and you\'re at six figures of mostly passive USDC. The calculator on this site lets you plug in your own numbers.',
         },
       ]}
       source="for-developers"

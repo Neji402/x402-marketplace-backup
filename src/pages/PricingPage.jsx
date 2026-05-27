@@ -8,7 +8,7 @@ import { C, F, M } from '../theme';
 const FAQ = [
   {
     q: 'Is listing really free?',
-    a: 'Yes. You can list any API on PayAPI Market at no cost. We only take a 3% fee on successful payments — if your API doesn\'t earn, you don\'t pay us anything.'
+    a: 'Yes. You can list any API on PayAPI Market at no cost. We only take a 3% fee on successful payments. If your API doesn\'t earn, you don\'t pay us anything.'
   },
   {
     q: 'How does the 3% fee work?',
@@ -24,7 +24,7 @@ const FAQ = [
   },
   {
     q: 'Can I change pricing per endpoint?',
-    a: 'Yes. Every endpoint can have its own x402 price — from $0.0001 to any amount. Price per request is set in your MCP server configuration; the marketplace reads and displays it automatically.'
+    a: 'Yes. Every endpoint can have its own x402 price, from $0.0001 to any amount. Price per request is set in your MCP server configuration; the marketplace reads and displays it automatically.'
   },
   {
     q: 'Do buyers pay monthly subscriptions?',
@@ -135,7 +135,7 @@ export default function PricingPage() {
       kept: '97.5%',
       color: C.gold,
       popular: true,
-      ctaLabel: 'Go Featured — $49/mo',
+      ctaLabel: 'Go Featured - $49/mo',
       ctaHref: '/list?tier=featured',
       features: [
         'Everything in Free',

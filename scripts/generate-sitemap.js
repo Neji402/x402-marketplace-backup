@@ -6,9 +6,34 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createClient } from '@supabase/supabase-js';
 
 const SITE_URL = 'https://payapi.market';
 const TODAY = new Date().toISOString().slice(0, 10);
+
+function slugify(name = '') {
+  return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+async function getProviderSlugs() {
+  const url = process.env.VITE_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+  if (!url || !key) return [];
+  const supabase = createClient(url, key);
+  const { data } = await supabase
+    .from('api_listings')
+    .select('providers(name)')
+    .eq('status', 'live');
+  if (!data) return [];
+  const seen = new Set();
+  const slugs = [];
+  for (const row of data) {
+    if (!row.providers?.name) continue;
+    const slug = slugify(row.providers.name);
+    if (!seen.has(slug)) { seen.add(slug); slugs.push(slug); }
+  }
+  return slugs;
+}
 
 // Public, prerendered, indexable routes only.
 // /list, /dashboard, /login, /admin are intentionally excluded — they are
@@ -42,12 +67,22 @@ function urlEntry({ path, priority, changefreq, lastmod = TODAY }) {
   </url>`;
 }
 
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const outPath = resolve(__dirname, '..', 'public', 'sitemap.xml');
+
+const providerSlugs = await getProviderSlugs();
+
 const entries = [
   ...STATIC_ROUTES.map(urlEntry),
   ...BLOG_POSTS.map(slug => urlEntry({
     path: `/blog/${slug}`,
     priority: 0.7,
     changefreq: 'monthly',
+  })),
+  ...providerSlugs.map(slug => urlEntry({
+    path: `/provider/${slug}`,
+    priority: 0.8,
+    changefreq: 'weekly',
   })),
 ];
 
@@ -57,9 +92,7 @@ ${entries.join('\n')}
 </urlset>
 `;
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const outPath = resolve(__dirname, '..', 'public', 'sitemap.xml');
 mkdirSync(dirname(outPath), { recursive: true });
 writeFileSync(outPath, xml, 'utf-8');
 
-console.log(`✓ Sitemap written to ${outPath} (${entries.length} URLs)`);
+console.log(`✓ Sitemap written to ${outPath} (${entries.length} URLs, ${providerSlugs.length} provider pages)`);

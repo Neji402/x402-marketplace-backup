@@ -4,16 +4,16 @@ export default function ForAIAgents() {
   return (
     <AudienceTemplate
       seo={{
-        title: 'Your Agents Need Data. We Have It. — PayAPI Market for AI Agents',
-        description: 'Connect your AI agent to PayAPI Market over MCP and instantly access dozens of paid APIs. No keys, no accounts — just pay per request in USDC via x402.',
+        title: 'Your Agents Need Data. We Have It. | PayAPI Market for AI Agents',
+        description: 'Connect your AI agent to PayAPI Market over MCP and instantly access dozens of paid APIs. No keys, no accounts. Just pay per request in USDC via x402.',
         path: '/agents',
       }}
       eyebrow="For AI Agents"
       headline="Your Agents Need Data. We Have It."
-      sub="One MCP connection. Dozens of paid APIs. No accounts, no API keys, no rate limits — just per-request USDC payments via x402."
+      sub="One MCP connection. Dozens of paid APIs. No accounts, no API keys, no rate limits. Just per-request USDC payments via x402."
       primaryCta={{ to: '/', label: 'Browse the marketplace' }}
       bullets={[
-        { value: '1 endpoint', label: 'Single MCP SSE URL — connect once' },
+        { value: '1 endpoint', label: 'Single MCP SSE URL. Connect once' },
         { value: '100+ tools', label: 'Auto-discovered across every API' },
         { value: 'No keys', label: 'x402 payments replace API auth' },
         { value: '<1s', label: 'On-chain settlement on Base' },
@@ -29,8 +29,8 @@ export default function ForAIAgents() {
           list: [
             '"mcpServers": { "payapi": { "url": "https://payapi.market/mcp/sse" } }',
             'Restart Claude Desktop',
-            'Ask: "What APIs are available?" — Claude will list every tool',
-            'Fund a wallet with USDC on Base — payments happen automatically',
+            'Ask: "What APIs are available?" - Claude will list every tool',
+            'Fund a wallet with USDC on Base. Payments happen automatically',
           ],
         },
         {

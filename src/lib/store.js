@@ -20,8 +20,18 @@ async function safe(fn, fallback = null) {
 // ---------------------------------------------------------------------------
 // Providers
 // ---------------------------------------------------------------------------
+function validateProviderFields({ email, name, wallet_address }) {
+  if (!name || name.trim().length === 0)
+    throw new Error('Please enter your name');
+  if (!email || email.trim().length === 0 || !email.includes('@'))
+    throw new Error('Please enter a valid email address');
+  if (!wallet_address || !/^0x[a-fA-F0-9]{40}$/.test(wallet_address))
+    throw new Error('Please enter a full Base wallet address (0x followed by 40 characters)');
+}
+
 export async function createProvider({ email, name, company_name, wallet_address }) {
-  if (!supabase) throw new Error('Database not configured — check VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY');
+  if (!supabase) throw new Error('Database not configured. Check VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY');
+  validateProviderFields({ email, name, wallet_address });
 
   const { data, error } = await supabase
     .from('providers')
@@ -82,7 +92,7 @@ export async function createListing({
   base_url, mcp_endpoint, endpoints_count, tools_count,
   price_min, price_max, status,
 }) {
-  if (!supabase) throw new Error('Database not configured — check VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY');
+  if (!supabase) throw new Error('Database not configured. Check VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY');
   const row = {
     provider_id, name, description,
     category: category || 'Data',
@@ -135,6 +145,20 @@ export async function getLiveListings() {
   }, []);
 }
 
+// Returns total live API and endpoint counts across the full marketplace
+// (Supabase live listings only — callers add hardcoded counts on top).
+export async function getLiveStats() {
+  return safe(async () => {
+    const { data } = await supabase
+      .from('api_listings').select('endpoints_count').eq('status', 'live');
+    if (!data) return { liveApis: 0, liveEndpoints: 0 };
+    return {
+      liveApis: data.length,
+      liveEndpoints: data.reduce((s, r) => s + (r.endpoints_count || 0), 0),
+    };
+  }, { liveApis: 0, liveEndpoints: 0 });
+}
+
 export async function updateListing(id, updates) {
   if (!supabase) return null;
   const { data, error } = await supabase
@@ -145,6 +169,30 @@ export async function updateListing(id, updates) {
     .single();
   if (error) { console.error('[store] updateListing error:', error.message); return null; }
   return data;
+}
+
+// ---------------------------------------------------------------------------
+// Slug helpers — shared between provider pages and prerender
+// ---------------------------------------------------------------------------
+export function slugify(name = '') {
+  return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+export async function getProviderBySlug(slug) {
+  const providers = await getAllProviders();
+  return providers.find(p => slugify(p.name) === slug) || null;
+}
+
+export async function getLiveListingsByProvider(providerId) {
+  return safe(async () => {
+    const { data } = await supabase
+      .from('api_listings')
+      .select('*')
+      .eq('provider_id', providerId)
+      .eq('status', 'live')
+      .order('created_at', { ascending: false });
+    return data || [];
+  }, []);
 }
 
 export async function getAllListings() {

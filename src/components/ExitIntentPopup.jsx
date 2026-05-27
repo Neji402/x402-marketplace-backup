@@ -90,7 +90,7 @@ export default function ExitIntentPopup() {
               Get the Full API Monetisation Report
             </h3>
             <p style={{ margin: '0 0 24px', fontSize: 14, color: C.tM, lineHeight: 1.55 }}>
-              See projected revenue for your specific API — delivered to your inbox.
+              See projected revenue for your specific API, delivered to your inbox.
             </p>
             <form onSubmit={onSubmit} style={{ display: 'flex', gap: 8 }}>
               <input

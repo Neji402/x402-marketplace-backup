@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
+import { createClient } from '@supabase/supabase-js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -18,11 +19,13 @@ const SITE = 'https://payapi.market';
 const TODAY = '2026-04-11';
 
 // ---------------------------------------------------------------------------
-// Canonical launch catalogue — 11 APIs, 68 endpoints.
-// Mirrors src/App.jsx (the runtime source of truth).
-// Update both if/when a new API ships.
+// Full API catalogue — 22 APIs, 162 endpoints.
+// 11 hardcoded (Chet's original launch APIs, mirrors src/App.jsx) +
+// 11 independently-listed community APIs from Supabase (approved providers).
+// Update when a new API ships.
 // ---------------------------------------------------------------------------
 const APIS = [
+  // Chet Parker's original launch APIs
   { name: 'UK Data API',                      endpoints: 24, price: '$0.001–0.002', desc: 'UK government and public data: Land Registry, EPC, Companies House, DVLA, BoE rates, weather, crime, flood risk' },
   { name: 'Email Verification API',           endpoints: 4,  price: '$0.001',       desc: 'SMTP check, disposable-domain filter, catch-all detection, role-account heuristics' },
   { name: 'Company Enrichment API',           endpoints: 6,  price: '$0.003–0.005', desc: 'Companies House lookup plus directors, filings, SIC codes, financials' },
@@ -33,10 +36,22 @@ const APIS = [
   { name: 'Web Scraper & Content Extractor',  endpoints: 4,  price: '$0.002',       desc: 'HTML to structured data, readability extraction, metadata' },
   { name: 'IP Geolocation API',               endpoints: 4,  price: '$0.001',       desc: 'IP to country, city, ASN, ISP, timezone' },
   { name: 'QR Code API',                      endpoints: 4,  price: '$0.001',       desc: 'QR generation, decoding, styling, batch' },
-  { name: 'UK HMO Licence API',               endpoints: 3,  price: '$0.020–0.040', desc: 'HMO licence check by address or postcode, full licence details — 86,238 records across 42 UK councils' },
+  { name: 'UK HMO Licence API',               endpoints: 3,  price: '$0.020–0.040', desc: 'HMO licence check by address or postcode, full licence details. 124,715 licensed rental records across 65 UK councils' },
+  // Community-listed APIs (independent providers, live on marketplace)
+  { name: 'TensorFeed',                                       endpoints: 60, price: '$0.020–0.060', desc: 'Real-time AI ecosystem data: AI news, model pricing, live service status, MCP registry, AI papers, GPU pricing' },
+  { name: 'Official US Business Registry Evidence API',       endpoints: 1,  price: '$0.010',       desc: 'Official-source US Secretary of State business-registry evidence for KYB, merchant underwriting, and compliance review across 17 active states' },
+  { name: 'x402 Agent-Payment Infrastructure',                endpoints: 12, price: '$0.001–5.000', desc: 'x402/MCP layer for paid AI/data calls, crypto conversion quotes, progress streams, receipts, and agent spend governance' },
+  { name: 'Merchant Risk WHOIS Domain Evidence API',          endpoints: 1,  price: '$0.010',       desc: 'WHOIS and domain-age evidence for merchant underwriting, vendor due diligence, and website legitimacy checks' },
+  { name: 'IRS 990 Nonprofit Charity Grant Evidence API',     endpoints: 1,  price: '$0.010',       desc: 'IRS 990 nonprofit search for charity verification, donor research, grant prospecting, and foundation diligence' },
+  { name: 'Building Permit Contractor Leads Evidence API',    endpoints: 1,  price: '$0.010',       desc: 'Public building-permit search for construction leads, contractor prospecting, and local market monitoring across major US cities' },
+  { name: 'SEC EDGAR Filings Public Company Evidence API',    endpoints: 1,  price: '$0.010',       desc: 'SEC EDGAR company and filing lookup for investor due diligence, financial research, and 10-K/10-Q discovery' },
+  { name: 'M2M Trust Lean Six Sigma API',                     endpoints: 6,  price: '$0.001',       desc: 'Deterministic Lean Six Sigma tools: SPC audit, process capability, Pareto analysis, descriptive stats, and data quality audit' },
+  { name: 'UK Air Quality API',                               endpoints: 1,  price: '$0.001',       desc: 'Current UK air quality from DEFRA UK-AIR by postcode, with pollutant readings from nearest monitoring stations' },
+  { name: 'Text Metrics API',                                 endpoints: 5,  price: '$0.001',       desc: 'Deterministic text analysis for agents: word counts, readability scores, word frequency, style warnings, and aggregate reports' },
+  { name: 'UK Waste Collection API',                          endpoints: 5,  price: '$0.001',       desc: 'UK council waste collection schedules by postcode, address, or UPRN across participating councils' },
 ];
-const API_COUNT = APIS.length; // 11
-const ENDPOINT_TOTAL = APIS.reduce((s, a) => s + a.endpoints, 0); // 68
+const API_COUNT = APIS.length; // 22
+const ENDPOINT_TOTAL = APIS.reduce((s, a) => s + a.endpoints, 0); // 162
 
 // ---------------------------------------------------------------------------
 // Founder identity — single source of truth for author bio + Person schema.
@@ -45,7 +60,7 @@ const ENDPOINT_TOTAL = APIS.reduce((s, a) => s + a.endpoints, 0); // 68
 // ---------------------------------------------------------------------------
 const CHET_NAME = 'Chet Parker';
 const CHET_LINKEDIN = 'https://www.linkedin.com/in/chetparker/';
-const CHET_BIO = 'Chet Parker is a UK property data specialist who built 11 APIs using AI tools. Not a developer. Background in property data.';
+const CHET_BIO = 'Chet Parker is a UK property data specialist who built 22 APIs using AI tools. Not a developer. Background in property data.';
 
 const CHET_PERSON_SCHEMA = {
   '@context': 'https://schema.org',
@@ -83,12 +98,12 @@ function pressStrip() {
 <section aria-labelledby="press-heading">
   <h2 id="press-heading">As seen on</h2>
   <ul>
-    <li><strong>Official MCP Registry</strong> — auto-published, indexed</li>
-    <li><strong>PulseMCP</strong> — auto-ingested directory entry</li>
-    <li><strong>mcp.so</strong> — submitted, listed</li>
-    <li><strong>Smithery</strong> — listed</li>
-    <li><strong>Glama</strong> — submitted</li>
-    <li><strong>x402 ecosystem</strong> — community marketplace</li>
+    <li><strong>Official MCP Registry</strong>: auto-published, indexed</li>
+    <li><strong>PulseMCP</strong>: auto-ingested directory entry</li>
+    <li><strong>mcp.so</strong>: submitted, listed</li>
+    <li><strong>Smithery</strong>: listed</li>
+    <li><strong>Glama</strong>: submitted</li>
+    <li><strong>x402 ecosystem</strong>: community marketplace</li>
   </ul>
   <p><em>Coverage and listings are added as they happen. Reach out at hello@payapi.market with corrections.</em></p>
 </section>`;
@@ -100,11 +115,11 @@ function trustedByStrip() {
   <h2 id="trusted-heading">Built for these clients</h2>
   <p>PayAPI Market is built for the agent runtimes our providers' APIs are called from:</p>
   <ul>
-    <li><strong>Claude Desktop</strong> — Anthropic's MCP-native client</li>
-    <li><strong>Cursor</strong> — IDE with native MCP support</li>
-    <li><strong>Continue</strong> — open-source dev assistant</li>
-    <li><strong>LangChain / LangGraph agents</strong> — Python &amp; TypeScript</li>
-    <li><strong>AutoGen, CrewAI, custom agents</strong> — any MCP-compatible client</li>
+    <li><strong>Claude Desktop</strong>: Anthropic's MCP-native client</li>
+    <li><strong>Cursor</strong>: IDE with native MCP support</li>
+    <li><strong>Continue</strong>: open-source dev assistant</li>
+    <li><strong>LangChain / LangGraph agents</strong>: Python &amp; TypeScript</li>
+    <li><strong>AutoGen, CrewAI, custom agents</strong>: any MCP-compatible client</li>
   </ul>
 </section>`;
 }
@@ -113,7 +128,7 @@ function pricingFaqHTML() {
   return `
 <h2 id="faq">Frequently asked questions</h2>
 <h3>Is listing really free?</h3>
-<p>Yes. You can list any API on PayAPI Market at no cost. We only take a 3% fee on successful payments — if your API doesn't earn, you don't pay us anything.</p>
+<p>Yes. You can list any API on PayAPI Market at no cost. We only take a 3% fee on successful payments. If your API doesn't earn, you don't pay us anything.</p>
 <h3>How does the 3% fee work?</h3>
 <p>When an AI agent pays your API via x402, the payment is split on-chain: 97% to your wallet, 3% to the PayAPI Market treasury. No invoicing, no monthly bill, no surprise fees.</p>
 <h3>What do I get with Featured ($49/mo)?</h3>
@@ -121,17 +136,17 @@ function pricingFaqHTML() {
 <h3>Do I need a crypto wallet to get paid?</h3>
 <p>Yes. Payments settle as USDC on Base. You provide a wallet address at listing time. Off-ramp to USD is available through any USDC-supported exchange or bank on-ramp like Coinbase.</p>
 <h3>Can I change pricing per endpoint?</h3>
-<p>Yes. Every endpoint can have its own x402 price — from $0.0001 to any amount. Price per request is set in your MCP server configuration; the marketplace reads and displays it automatically.</p>
+<p>Yes. Every endpoint can have its own x402 price, from $0.0001 to any amount. Price per request is set in your MCP server configuration; the marketplace reads and displays it automatically.</p>
 <h3>Do buyers pay monthly subscriptions?</h3>
 <p>No. The whole point of x402 is pay-per-request. AI agents pay only for the calls they make, in USDC, with no minimum spend and no accounts. This makes your API instantly usable by any agent on the network.</p>`;
 }
 
 const PRICING_FAQ_QA = [
-  ['Is listing really free?', 'Yes. You can list any API on PayAPI Market at no cost. We only take a 3% fee on successful payments — if your API doesn\'t earn, you don\'t pay us anything.'],
+  ['Is listing really free?', 'Yes. You can list any API on PayAPI Market at no cost. We only take a 3% fee on successful payments. If your API doesn\'t earn, you don\'t pay us anything.'],
   ['How does the 3% fee work?', 'When an AI agent pays your API via x402, the payment is split on-chain: 97% to your wallet, 3% to the PayAPI Market treasury. No invoicing, no monthly bill, no surprise fees.'],
   ['What do I get with Featured ($49/mo)?', 'A reduced 2.5% platform fee, a gold badge on your card, always-first placement in search and category filters, and priority inclusion in the MCP tool manifest surfaced to agents. Breakeven vs Free is around $10K/mo in gross revenue.'],
   ['Do I need a crypto wallet to get paid?', 'Yes. Payments settle as USDC on Base. You provide a wallet address at listing time. Off-ramp to USD is available through any USDC-supported exchange or bank on-ramp like Coinbase.'],
-  ['Can I change pricing per endpoint?', 'Yes. Every endpoint can have its own x402 price — from $0.0001 to any amount. Price per request is set in your MCP server configuration; the marketplace reads and displays it automatically.'],
+  ['Can I change pricing per endpoint?', 'Yes. Every endpoint can have its own x402 price, from $0.0001 to any amount. Price per request is set in your MCP server configuration; the marketplace reads and displays it automatically.'],
   ['Do buyers pay monthly subscriptions?', 'No. The whole point of x402 is pay-per-request. AI agents pay only for the calls they make, in USDC, with no minimum spend and no accounts. This makes your API instantly usable by any agent on the network.'],
 ];
 
@@ -191,7 +206,7 @@ const PROVIDERS_FAQ = [
   ['How long does the listing review take?', 'We aim for under 24 hours. We check that your MCP server responds, that the x402 payment loop works end-to-end, and that the description matches what the endpoints actually return.'],
   ['Do I need to write Solidity or any blockchain code?', 'No. The x402-MCP wrapper template handles every on-chain interaction. You point it at your existing API, set per-endpoint USD prices, and deploy.'],
   ['Can I keep my existing API and just add x402 in front of it?', 'Yes. The wrapper sits in front of your real API as a thin reverse proxy. No changes to your application code.'],
-  ['How do I get paid out from USDC to my bank?', 'USDC on Base off-ramps via any major exchange (Coinbase, Kraken, Binance). PayAPI Market never holds your funds — payments settle directly to the wallet address you provided at listing time.'],
+  ['How do I get paid out from USDC to my bank?', 'USDC on Base off-ramps via any major exchange (Coinbase, Kraken, Binance). PayAPI Market never holds your funds. Payments settle directly to the wallet address you provided at listing time.'],
   ['What happens if my API goes down?', 'We ping every endpoint every 60 seconds. Listings with sustained downtime are demoted in search ranking and eventually marked as paused until they recover. You stop earning during downtime, you don\'t get charged for it.'],
 ];
 
@@ -225,11 +240,11 @@ const ROUTES = [
   // -----------------------------------------------------------------------
   {
     path: '/',
-    title: 'PayAPI Market | UK\'s API Marketplace for AI Agents — x402 Protocol',
-    description: 'The UK marketplace for x402 APIs. 11 live APIs for AI agents. Property, companies, weather, vehicles, finance, HMO licensing. 86,238+ UK property records. Free to list, keep 97%. Alternative to RapidAPI and Coinbase Agentic Market for domain experts.',
+    title: 'PayAPI Market | UK\'s API Marketplace for AI Agents - x402 Protocol',
+    description: 'The UK marketplace for x402 APIs. 22 live APIs for AI agents. Property, companies, weather, vehicles, finance, HMO licensing, waste collection, air quality, text analytics, and more. 124,715+ UK licensed rental records. Free to list, keep 97%. Alternative to RapidAPI and Coinbase Agentic Market for domain experts.',
     // Short branded copy used for social preview cards (OG + Twitter).
     // The longer title/description above remain in <title> and <meta description> for SEO.
-    ogTitle: 'PayAPI Market — UK\'s x402 API Marketplace',
+    ogTitle: 'PayAPI Market - UK\'s x402 API Marketplace',
     ogDescription: 'List your data API. AI agents pay per request via x402. Keep 97%. No code required.',
     ogUrl: 'https://payapi.market',
     canonical: '/',
@@ -248,13 +263,13 @@ const ROUTES = [
   </nav>
 </header>
 <main>
-  <h1>Turn your data into a money-making API — the UK's x402 marketplace</h1>
+  <h1>Turn your data into a money-making API: the UK's x402 marketplace</h1>
   <p><strong>Turn your data into a money-making API in 5 minutes.</strong></p>
   <p>Got specialist knowledge? Property records, legal precedents, medical codes, logistics data? AI agents need it. They'll pay you per lookup. Automatically.</p>
   <p>No code required. We handle payments, hosting, and discovery. You keep 97%.</p>
-  <p><a href="/list">List your API — free</a> · <a href="/marketplace">Explore the marketplace</a></p>
-  <p>x402 protocol — backed by Coinbase, Cloudflare. Moved to Linux Foundation.</p>
-  <p>${API_COUNT} Live APIs · ${ENDPOINT_TOTAL} Endpoints · 86,238 UK property records · 97% Kept by providers</p>
+  <p><a href="/list">List your API - free</a> · <a href="/marketplace">Explore the marketplace</a></p>
+  <p>x402 protocol: backed by Coinbase, Cloudflare. Moved to Linux Foundation.</p>
+  <p>${API_COUNT} Live APIs · ${ENDPOINT_TOTAL} Endpoints · 124,715 UK licensed rental records · 97% Kept by providers</p>
   <p class="sr-only" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;">UK property data API, Companies House API, postcode lookup API, pay per request API, x402 marketplace, AI agent API marketplace, MCP API directory, USDC API payments, micropayment API</p>
 
   <h2>Why PayAPI vs enterprise data providers</h2>
@@ -263,9 +278,9 @@ const ROUTES = [
 
   <h2>How it works</h2>
   <ol>
-    <li><strong>List your API</strong> — Add your endpoint URL, set a price per request (from $0.001), write a description. Free, takes 5 minutes.</li>
-    <li><strong>AI agents discover you</strong> — Your API appears in the Model Context Protocol registry. Claude Desktop, Cursor, LangChain agents, and any MCP-compatible client find you automatically.</li>
-    <li><strong>Agents pay, you keep 97%</strong> — Every request triggers an x402 micropayment. USDC settles on Base in under a second. No invoicing, no chasing, no support needed.</li>
+    <li><strong>List your API</strong>: Add your endpoint URL, set a price per request (from $0.001), write a description. Free, takes 5 minutes.</li>
+    <li><strong>AI agents discover you</strong>: Your API appears in the Model Context Protocol registry. Claude Desktop, Cursor, LangChain agents, and any MCP-compatible client find you automatically.</li>
+    <li><strong>Agents pay, you keep 97%</strong>: Every request triggers an x402 micropayment. USDC settles on Base in under a second. No invoicing, no chasing, no support needed.</li>
   </ol>
 
   <h2>Who is this for</h2>
@@ -275,22 +290,22 @@ const ROUTES = [
   ${pressStrip()}
 
   <h2>Live API listings</h2>
-  <p>${API_COUNT} APIs at launch (April 2026), ${ENDPOINT_TOTAL} endpoints total across property, weather, companies, vehicles, finance, and HMO licensing:</p>
+  <p>${API_COUNT} live APIs, ${ENDPOINT_TOTAL} endpoints total across property, companies, weather, vehicles, finance, HMO licensing, waste collection, air quality, text analytics, data intelligence, and more:</p>
   <ul>
-${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints. ${a.desc}. ${a.price} per request.</li>`).join('\n')}
+${APIS.map(a => `    <li><strong>${a.name}</strong>: ${a.endpoints} endpoints. ${a.desc}. ${a.price} per request.</li>`).join('\n')}
   </ul>
 
   <h2>Pricing</h2>
-  <p>Free to list. 3% platform fee, you keep 97%. Featured tier at $49/month with 2% fee, you keep 98%. No subscriptions for buyers — agents pay per request.</p>
+  <p>Free to list. 3% platform fee, you keep 97%. Featured tier at $49/month with 2% fee, you keep 98%. No subscriptions for buyers. Agents pay per request.</p>
   <ul>
-    <li><a href="/list">List your API — free</a></li>
+    <li><a href="/list">List your API - free</a></li>
     <li><a href="/marketplace">Explore the marketplace</a></li>
     <li><a href="/calculator">Estimate your revenue</a></li>
     <li><a href="/pricing">See pricing</a></li>
   </ul>
 
   <h2>The agent economy is here. Your knowledge should be earning.</h2>
-  <p>${API_COUNT} live APIs with zero hours of customer support. Yours could be next. <a href="/list">List your API — free</a>.</p>
+  <p>${API_COUNT} live APIs with zero hours of customer support. Yours could be next. <a href="/list">List your API - free</a>.</p>
 </main>
 <footer>
   <p>PayAPI Market · built by ${CHET_NAME} · launched April 2026 · <a href="/about">About</a> · <a href="/llms.txt">llms.txt</a></p>
@@ -323,7 +338,7 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
   // Marketplace — the API listing grid (was previously at /)
   {
     path: '/marketplace',
-    title: 'API Marketplace — Browse x402 APIs for AI Agents · PayAPI Market',
+    title: 'API Marketplace: Browse x402 APIs for AI Agents · PayAPI Market',
     description: `Browse ${API_COUNT} x402-powered APIs with ${ENDPOINT_TOTAL} endpoints. AI agents discover tools via MCP and pay per request in USDC on Base.`,
     canonical: '/marketplace',
     body: `
@@ -333,13 +348,13 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
   <h1>API Marketplace</h1>
   <p>${API_COUNT} APIs, ${ENDPOINT_TOTAL} endpoints. AI agents discover via MCP and pay per request in USDC on Base.</p>
   <ul>
-${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints. ${a.desc}. ${a.price} per request.</li>`).join('\n')}
+${APIS.map(a => `    <li><strong>${a.name}</strong>: ${a.endpoints} endpoints. ${a.desc}. ${a.price} per request.</li>`).join('\n')}
   </ul>
-  <p><a href="/list">List your API — free →</a></p>
+  <p><a href="/list">List your API - free →</a></p>
 </main>
 `,
     schemas: [
-      webPage({ path: '/marketplace', name: 'API Marketplace — PayAPI Market', description: `Browse ${API_COUNT} x402-powered APIs for AI agents.` }),
+      webPage({ path: '/marketplace', name: 'API Marketplace - PayAPI Market', description: `Browse ${API_COUNT} x402-powered APIs for AI agents.` }),
       breadcrumb([{ name: 'Home', path: '/' }, { name: 'Marketplace', path: '/marketplace' }]),
     ],
   },
@@ -347,7 +362,7 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
   // -----------------------------------------------------------------------
   {
     path: '/pricing',
-    title: 'Pricing — Free to list, you keep 97% · PayAPI Market',
+    title: 'Pricing: Free to list, you keep 97% · PayAPI Market',
     description: 'PayAPI Market pricing. Free tier: $0/mo, 3% platform fee. Featured tier: $49/mo, 2.5% platform fee, priority placement. No subscriptions for buyers.',
     canonical: '/pricing',
     body: `
@@ -358,19 +373,19 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
   <p>Free to list. You keep 97%. No subscriptions for buyers, no monthly fees on the free tier.</p>
   <p><small><em>Last updated: ${TODAY}</em></small></p>
 
-  <h2>Free — $0 / forever</h2>
+  <h2>Free: $0 / forever</h2>
   <ul>
     <li>3% platform fee on successful x402 calls</li>
     <li>97% revenue retained by the provider</li>
     <li>Unlimited API listings</li>
     <li>Per-request USDC payouts (settled on-chain, no invoicing)</li>
-    <li>MCP Registry auto-sync — discoverable by every agent on the network</li>
-    <li>Only pays platform fees on successful calls — if your API doesn't earn, you don't pay</li>
+    <li>MCP Registry auto-sync: discoverable by every agent on the network</li>
+    <li>Only pays platform fees on successful calls. If your API doesn't earn, you don't pay</li>
     <li>No monthly bill, ever</li>
   </ul>
   <p><a href="/list">Get started free →</a></p>
 
-  <h2>Featured — $49 / month</h2>
+  <h2>Featured: $49 / month</h2>
   <ul>
     <li>Reduced 2.5% platform fee</li>
     <li>97.5% revenue retained</li>
@@ -381,18 +396,18 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
     <li>Featured in the MCP tool manifest surfaced to agents</li>
     <li>Priority support</li>
   </ul>
-  <p><a href="/list?tier=featured">Go Featured — $49/mo →</a></p>
+  <p><a href="/list?tier=featured">Go Featured - $49/mo →</a></p>
 
   ${pricingFaqHTML()}
 </main>
 `,
     schemas: [
-      webPage({ path: '/pricing', name: 'Pricing — PayAPI Market', description: 'Free vs Featured tier pricing for the PayAPI Market API marketplace.' }),
+      webPage({ path: '/pricing', name: 'Pricing - PayAPI Market', description: 'Free vs Featured tier pricing for the PayAPI Market API marketplace.' }),
       {
         '@context': 'https://schema.org',
         '@type': 'Product',
         '@id': `${SITE}/pricing#featured`,
-        name: 'PayAPI Market — Featured Tier',
+        name: 'PayAPI Market - Featured Tier',
         description: 'Premium listing on PayAPI Market: priority placement, gold badge, reduced 2.5% platform fee, always-first ordering in search results, featured in agent-facing MCP tool manifest.',
         brand: { '@id': `${SITE}/#organization` },
         category: 'API Marketplace Subscription',
@@ -420,7 +435,7 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
   // -----------------------------------------------------------------------
   {
     path: '/about',
-    title: 'About PayAPI Market — built for the agent economy',
+    title: 'About PayAPI Market: built for the agent economy',
     description: 'PayAPI Market exists because the API economy was built for humans clicking through OAuth flows, and AI agents are fundamentally different customers. Founded April 2026 by Chet Parker.',
     canonical: '/about',
     body: `
@@ -431,16 +446,16 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
   <p><small><em>Last updated: ${TODAY}</em></small></p>
 
   <h2>Our mission</h2>
-  <p>To make every API in the world payable by autonomous AI agents — without API keys, without contracts, without humans having to click anything. The agent economy will be the largest customer of APIs in history, and the existing API economy was built for the wrong customer.</p>
+  <p>To make every API in the world payable by autonomous AI agents. Without API keys, without contracts, without humans having to click anything. The agent economy will be the largest customer of APIs in history, and the existing API economy was built for the wrong customer.</p>
 
   <h2>Why we exist</h2>
-  <p>The API economy was built for humans clicking through OAuth flows and pasting bearer tokens. AI agents are fundamentally different customers. Agents are autonomous, they don't have credit cards, they discover tools at runtime, and their request volume is bursty in ways that break subscription pricing. Subscription APIs are unusable for agents — you don't know in advance whether you'll need 5 calls or 50,000, you can't sign up for a $99/month plan when each user session might justify $0.02 of API spend, and you can't manage 50 different API keys across 50 different vendors.</p>
+  <p>The API economy was built for humans clicking through OAuth flows and pasting bearer tokens. AI agents are fundamentally different customers. Agents are autonomous, they don't have credit cards, they discover tools at runtime, and their request volume is bursty in ways that break subscription pricing. Subscription APIs are unusable for agents. You don't know in advance whether you'll need 5 calls or 50,000, you can't sign up for a $99/month plan when each user session might justify $0.02 of API spend, and you can't manage 50 different API keys across 50 different vendors.</p>
 
   <h2>What we believe</h2>
   <ul>
     <li>Per-request stablecoin payments are the right primitive for autonomous workloads</li>
     <li>Discovery should happen at runtime via MCP, not at design-time via human-curated docs</li>
-    <li>Marketplaces should take small percentages, not large rents — 3% beats RapidAPI's complex tier structure</li>
+    <li>Marketplaces should take small percentages, not large rents. 3% beats RapidAPI's complex tier structure</li>
     <li>Open protocols (x402, MCP, USDC) beat closed platforms</li>
     <li>Domain experts should monetise their knowledge, not become full-time developers to do it</li>
   </ul>
@@ -448,13 +463,13 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
   <h2>Founder</h2>
   <figure>
     <div role="img" aria-label="Chet Parker headshot placeholder" style="width:140px;height:140px;border-radius:50%;background:#1A1F2A;display:inline-block;"></div>
-    <figcaption><strong>${CHET_NAME}</strong> — Founder, PayAPI Market</figcaption>
+    <figcaption><strong>${CHET_NAME}</strong>, Founder, PayAPI Market</figcaption>
   </figure>
   <p>${CHET_BIO}</p>
   <p>Find Chet on <a href="${CHET_LINKEDIN}" rel="author noopener">LinkedIn</a>.</p>
 
   <h2>How we got here</h2>
-  <p>The x402 protocol was defined in 1999 as part of the original HTTP/1.0 spec — and then sat unused for 25 years because there was no good way to settle micropayments. Stablecoins on fast L2 chains changed the economics: USDC on Base settles in ~400ms with sub-cent fees. That made x402 viable. Then Anthropic published MCP in late 2024 as a standard way for LLMs to discover and call tools. The intersection of those two protocols is what made PayAPI Market possible: MCP for discovery, x402 for payment, USDC for settlement.</p>
+  <p>The x402 protocol was defined in 1999 as part of the original HTTP/1.0 spec, and then sat unused for 25 years because there was no good way to settle micropayments. Stablecoins on fast L2 chains changed the economics: USDC on Base settles in ~400ms with sub-cent fees. That made x402 viable. Then Anthropic published MCP in late 2024 as a standard way for LLMs to discover and call tools. The intersection of those two protocols is what made PayAPI Market possible: MCP for discovery, x402 for payment, USDC for settlement.</p>
 
   <h2>What's next</h2>
   <p>We're opening provider listings publicly in 2026. The first cohort is curated to ensure every listed API actually works end-to-end, has clean documentation, and produces useful output for agents. As the ecosystem matures we'll relax curation in favour of community ratings and on-chain reputation.</p>
@@ -473,7 +488,7 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
   // -----------------------------------------------------------------------
   {
     path: '/calculator',
-    title: 'Revenue Calculator — PayAPI Market',
+    title: 'Revenue Calculator - PayAPI Market',
     description: 'Estimate what your x402 API could earn on PayAPI Market. Model gross revenue, platform fees, and net payouts in USDC. Free vs Featured tier breakeven analysis.',
     canonical: '/calculator',
     body: `
@@ -501,15 +516,15 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
     <li>Breakeven analysis vs Featured tier</li>
   </ul>
 
-  <h2>Methodology — how we calculate</h2>
+  <h2>Methodology: how we calculate</h2>
   <p>The calculator is intentionally transparent. Every number comes from the same three formulas. There are no hidden multipliers, no "industry average" fudge factors, and no projection curves.</p>
   <ol>
     <li><strong>Gross monthly revenue</strong> = <code>average price per request × monthly requests</code>. This is what your API earns before any fees. Pricing is per call in USDC; we sum all endpoints' contributions assuming the average price you provide.</li>
-    <li><strong>Platform fee</strong> = <code>gross × 0.03</code> on the Free tier, or <code>gross × 0.025</code> on the Featured tier. The fee is taken on-chain at settlement time — we never hold your funds.</li>
+    <li><strong>Platform fee</strong>: <code>gross × 0.03</code> on the Free tier, or <code>gross × 0.025</code> on the Featured tier. The fee is taken on-chain at settlement time. We never hold your funds.</li>
     <li><strong>Net to your wallet</strong> = <code>gross − platform fee − ($49 if Featured)</code>. The Featured subscription is a flat monthly cost on top of the percentage fee.</li>
   </ol>
-  <p>The breakeven point between Free and Featured is where the 0.5% fee saving exactly offsets the $49 monthly subscription. That happens at <strong>$9,800 of gross monthly revenue</strong>: at that volume, 0.5% of $9,800 = $49 = the Featured sub. Below $9,800, Free is mathematically better. Above it, Featured is mathematically better. The other reasons to upgrade — gold badge, always-first placement, priority in MCP tool manifests — are visibility and trust signals that can multiply your volume independently.</p>
-  <p>We do <em>not</em> model: chargebacks (there are none — payments are on-chain), refunds (servers can choose to issue them but most don't), gas fees (Base L2 is sub-cent and the agent pays them), USDC off-ramp fees (varies by exchange — typically 0.5–1.5%), or income tax (varies by jurisdiction).</p>
+  <p>The breakeven point between Free and Featured is where the 0.5% fee saving exactly offsets the $49 monthly subscription. That happens at <strong>$9,800 of gross monthly revenue</strong>: at that volume, 0.5% of $9,800 = $49 = the Featured sub. Below $9,800, Free is mathematically better. Above it, Featured is mathematically better. The other reasons to upgrade (gold badge, always-first placement, priority in MCP tool manifests) are visibility and trust signals that can multiply your volume independently.</p>
+  <p>We do <em>not</em> model: chargebacks (there are none - payments are on-chain), refunds (servers can choose to issue them but most don't), gas fees (Base L2 is sub-cent and the agent pays them), USDC off-ramp fees (varies by exchange, typically 0.5–1.5%), or income tax (varies by jurisdiction).</p>
 
   <h2>Worked examples</h2>
   <p><strong>Property data API</strong>: 24 endpoints, $0.002 average, 50,000 req/month. Gross $100/mo. Free tier nets $97/mo ($1,164/yr). Featured nets $48.50/mo after the $49 sub. <em>Stay on Free until ~4× this volume.</em></p>
@@ -540,7 +555,7 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
   // -----------------------------------------------------------------------
   {
     path: '/providers',
-    title: 'For API Providers — monetise your API in 10 minutes · PayAPI Market',
+    title: 'For API Providers: monetise your API in 10 minutes · PayAPI Market',
     description: 'List your API on PayAPI Market in 10 minutes. No payment integration to build, no billing, no chargebacks. Per-request USDC payouts on Base. Keep 97% of revenue.',
     canonical: '/providers',
     body: `
@@ -583,7 +598,7 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
 </main>
 `,
     schemas: [
-      webPage({ path: '/providers', name: 'For API Providers — PayAPI Market', description: 'How to list your API on PayAPI Market and earn USDC per request.' }),
+      webPage({ path: '/providers', name: 'For API Providers - PayAPI Market', description: 'How to list your API on PayAPI Market and earn USDC per request.' }),
       faqPageSchema('/providers', PROVIDERS_FAQ),
       breadcrumb([{ name: 'Home', path: '/' }, { name: 'For Providers', path: '/providers' }]),
     ],
@@ -592,7 +607,7 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
   // -----------------------------------------------------------------------
   {
     path: '/agents',
-    title: 'For AI Agents — discover and pay for APIs via MCP + x402 · PayAPI Market',
+    title: 'For AI Agents: discover and pay for APIs via MCP + x402 · PayAPI Market',
     description: 'Connect your AI agent to PayAPI Market via one MCP SSE endpoint. Discover dozens of paid APIs, pay per request in USDC, no API keys required.',
     canonical: '/agents',
     body: `
@@ -633,7 +648,7 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
 </main>
 `,
     schemas: [
-      webPage({ path: '/agents', name: 'For AI Agents — PayAPI Market', description: 'Connect AI agents to PayAPI Market via MCP and pay per request in USDC.' }),
+      webPage({ path: '/agents', name: 'For AI Agents - PayAPI Market', description: 'Connect AI agents to PayAPI Market via MCP and pay per request in USDC.' }),
       faqPageSchema('/agents', AGENTS_FAQ),
       breadcrumb([{ name: 'Home', path: '/' }, { name: 'For Agents', path: '/agents' }]),
     ],
@@ -642,7 +657,7 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
   // -----------------------------------------------------------------------
   {
     path: '/developers',
-    title: 'For Developers — build on x402 + MCP · PayAPI Market',
+    title: 'For Developers: build on x402 + MCP · PayAPI Market',
     description: 'Build agents and wrappers on top of PayAPI Market. x402 SDKs in TypeScript, Python, and Rust. Open MCP endpoint and listing API.',
     canonical: '/developers',
     body: `
@@ -683,7 +698,7 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
 </main>
 `,
     schemas: [
-      webPage({ path: '/developers', name: 'For Developers — PayAPI Market', description: 'Developer resources for building on x402 and MCP via PayAPI Market.' }),
+      webPage({ path: '/developers', name: 'For Developers - PayAPI Market', description: 'Developer resources for building on x402 and MCP via PayAPI Market.' }),
       faqPageSchema('/developers', DEVELOPERS_FAQ),
       breadcrumb([{ name: 'Home', path: '/' }, { name: 'For Developers', path: '/developers' }]),
     ],
@@ -692,7 +707,7 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
   // -----------------------------------------------------------------------
   {
     path: '/enterprises',
-    title: 'For Enterprises — distribute data products to AI agents · PayAPI Market',
+    title: 'For Enterprises: distribute data products to AI agents · PayAPI Market',
     description: 'PayAPI Market is the distribution layer for enterprise data products that want to reach the agent ecosystem. Volume discounts, SLA-backed uptime, GDPR compatible.',
     canonical: '/enterprises',
     body: `
@@ -705,10 +720,10 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
 
   <h2>Use cases</h2>
   <ul>
-    <li><strong>Data vendors</strong> — bring your existing dataset (financial, geospatial, regulatory) to autonomous agents without building a separate billing stack</li>
-    <li><strong>API monetisation</strong> — turn an internal API into external revenue with on-chain settlement (no AR, no invoicing, no collections)</li>
-    <li><strong>Compliance APIs</strong> — sell verification and compliance lookups (KYC, sanctions, GDPR) priced per request</li>
-    <li><strong>Real-time data</strong> — sell streaming or polling endpoints to agents that need live signals</li>
+    <li><strong>Data vendors</strong>: bring your existing dataset (financial, geospatial, regulatory) to autonomous agents without building a separate billing stack</li>
+    <li><strong>API monetisation</strong>: turn an internal API into external revenue with on-chain settlement (no AR, no invoicing, no collections)</li>
+    <li><strong>Compliance APIs</strong>: sell verification and compliance lookups (KYC, sanctions, GDPR) priced per request</li>
+    <li><strong>Real-time data</strong>: sell streaming or polling endpoints to agents that need live signals</li>
   </ul>
 
   <h2>Enterprise terms</h2>
@@ -724,7 +739,7 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
   <ul>
     <li>USDC payments are non-custodial; PayAPI Market never holds your funds</li>
     <li>All transaction history is on-chain and auditable</li>
-    <li>GDPR-compatible (no PII collected from agents — only wallet addresses)</li>
+    <li>GDPR-compatible (no PII collected from agents, only wallet addresses)</li>
     <li>SOC 2 Type II in progress (target: Q3 2026)</li>
   </ul>
 
@@ -734,7 +749,7 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
 </main>
 `,
     schemas: [
-      webPage({ path: '/enterprises', name: 'For Enterprises — PayAPI Market', description: 'Enterprise-grade API distribution for data vendors targeting the agent ecosystem.' }),
+      webPage({ path: '/enterprises', name: 'For Enterprises - PayAPI Market', description: 'Enterprise-grade API distribution for data vendors targeting the agent ecosystem.' }),
       faqPageSchema('/enterprises', ENTERPRISES_FAQ),
       breadcrumb([{ name: 'Home', path: '/' }, { name: 'For Enterprises', path: '/enterprises' }]),
     ],
@@ -743,7 +758,7 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
   // -----------------------------------------------------------------------
   {
     path: '/blog',
-    title: 'Blog — PayAPI Market',
+    title: 'Blog - PayAPI Market',
     description: 'Build-in-public posts, technical deep-dives, and the agent economy in 2026 from PayAPI Market.',
     canonical: '/blog',
     body: `
@@ -754,11 +769,11 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong> — ${a.endpoints} endpoints
   <p>Build-in-public posts and technical deep-dives from PayAPI Market.</p>
   <p><small><em>Last updated: ${TODAY}</em></small></p>
   <ul>
-    <li><a href="/blog/what-is-the-x402-protocol">What is the x402 Protocol?</a> — 2026-03-10 · 6 min read</li>
-    <li><a href="/blog/x402-vs-api-keys-vs-oauth">x402 vs API Keys vs OAuth</a> — 2026-03-17 · 8 min read</li>
-    <li><a href="/blog/how-to-list-your-api-in-10-minutes">How to List Your API on PayAPI Market in 10 Minutes</a> — 2026-03-24 · 7 min read</li>
-    <li><a href="/blog/ai-agent-economics-2026">AI Agent Economics 2026</a> — 2026-03-31 · 9 min read</li>
-    <li><a href="/blog/payapi-market-vs-rapidapi">PayAPI Market vs RapidAPI</a> — 2026-04-07 · 7 min read</li>
+    <li><a href="/blog/what-is-the-x402-protocol">What is the x402 Protocol?</a> - 2026-03-10 · 6 min read</li>
+    <li><a href="/blog/x402-vs-api-keys-vs-oauth">x402 vs API Keys vs OAuth</a> - 2026-03-17 · 8 min read</li>
+    <li><a href="/blog/how-to-list-your-api-in-10-minutes">How to List Your API on PayAPI Market in 10 Minutes</a> - 2026-03-24 · 7 min read</li>
+    <li><a href="/blog/ai-agent-economics-2026">AI Agent Economics 2026</a> - 2026-03-31 · 9 min read</li>
+    <li><a href="/blog/payapi-market-vs-rapidapi">PayAPI Market vs RapidAPI</a> - 2026-04-07 · 7 min read</li>
   </ul>
 </main>
 `,
@@ -847,6 +862,80 @@ function blogPostRoute(post) {
 ROUTES.push(...BLOG_POSTS.map(blogPostRoute));
 
 // ---------------------------------------------------------------------------
+// Provider profile pages — built from Supabase live data at prerender time.
+// ---------------------------------------------------------------------------
+function slugifyNode(name = '') {
+  return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+async function buildProviderRoutes() {
+  const supaUrl = process.env.VITE_SUPABASE_URL;
+  const supaKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+  if (!supaUrl || !supaKey) {
+    console.warn('  ⚠ Supabase env vars not set — skipping provider page prerender');
+    return [];
+  }
+  const supabase = createClient(supaUrl, supaKey);
+  const { data: listings } = await supabase
+    .from('api_listings')
+    .select('id, name, description, endpoints_count, price_min, price_max, providers(id, name, company_name)')
+    .eq('status', 'live');
+
+  if (!listings?.length) return [];
+
+  const byProvider = new Map();
+  for (const l of listings) {
+    const prov = l.providers;
+    if (!prov) continue;
+    if (!byProvider.has(prov.id)) byProvider.set(prov.id, { provider: prov, listings: [] });
+    byProvider.get(prov.id).listings.push(l);
+  }
+
+  const routes = [];
+  for (const { provider, listings: ls } of byProvider.values()) {
+    const slug = slugifyNode(provider.name);
+    const path = `/provider/${slug}`;
+    const totalEndpoints = ls.reduce((s, l) => s + (l.endpoints_count || 0), 0);
+    const apiCount = ls.length;
+    const desc = `${provider.name}${provider.company_name ? ` (${provider.company_name})` : ''} offers ${apiCount} API${apiCount !== 1 ? 's' : ''} with ${totalEndpoints} endpoints on PayAPI Market. Pay per request in USDC via the x402 protocol.`;
+
+    const listingsHtml = ls.map(l => `
+      <article style="border:1px solid #1F2937;border-radius:10px;padding:20px 22px;margin-bottom:12px;">
+        <h3 style="margin:0 0 6px;font-size:16px;font-weight:600;"><a href="/marketplace/${l.id}">${l.name}</a></h3>
+        <p style="margin:0 0 10px;font-size:13px;color:#9CA3AF;">${l.description || ''}</p>
+        <span style="font-size:12px;color:#6B7280;">${l.endpoints_count || 0} endpoints &middot; $${l.price_min}&ndash;$${l.price_max}</span>
+      </article>`).join('');
+
+    routes.push({
+      path,
+      title: `${provider.name} - Provider Profile | PayAPI Market`,
+      description: desc,
+      canonical: path,
+      body: `
+<header role="banner"><a href="/"><strong>PayAPI Market</strong></a></header>
+<main>
+  <nav aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; <a href="/marketplace">Marketplace</a> &rsaquo; ${provider.name}</nav>
+  <h1>${provider.name}</h1>
+  ${provider.company_name ? `<p><strong>${provider.company_name}</strong></p>` : ''}
+  <p>${apiCount} API${apiCount !== 1 ? 's' : ''} &middot; ${totalEndpoints} endpoints &middot; Base network &middot; x402 protocol</p>
+  <h2>Live APIs</h2>
+  ${listingsHtml}
+</main>
+`,
+      schemas: [
+        webPage({ path, name: `${provider.name} - Provider Profile · PayAPI Market`, description: desc }),
+        breadcrumb([{ name: 'Home', path: '/' }, { name: 'Marketplace', path: '/marketplace' }, { name: provider.name, path }]),
+      ],
+    });
+  }
+  return routes;
+}
+
+const providerRoutes = await buildProviderRoutes();
+ROUTES.push(...providerRoutes);
+if (providerRoutes.length) console.log(`  + ${providerRoutes.length} provider pages queued`);
+
+// ---------------------------------------------------------------------------
 // Render helpers — surgical text replacement on the Vite-built shell.
 // ---------------------------------------------------------------------------
 function escapeAttr(s) {
@@ -928,4 +1017,4 @@ for (const route of ROUTES) {
   count++;
 }
 
-console.log(`\n✓ Prerendered ${count} routes (${ROUTES.length - BLOG_POSTS.length} marketing + ${BLOG_POSTS.length} blog posts).`);
+console.log(`\n✓ Prerendered ${count} routes (${ROUTES.length - BLOG_POSTS.length - providerRoutes.length} marketing + ${BLOG_POSTS.length} blog posts + ${providerRoutes.length} provider pages).`);
