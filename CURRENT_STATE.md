@@ -44,8 +44,15 @@
 **Deployed:** commits `21354a2` + `f34d1dd`, two redeploys evening 28 May 2026. All 20 prerendered routes regenerated against live DB.
 
 ### Pending cleanup — next session
-- **Duplicate M2M Trust row** `c90c14a8-d8e3-4405-8dc8-dc685f9a1261` exists in DB — needs DELETE before next deploy
-- **Lesson logged:** Andy's real listing IDs did not match IDs from the audit output. For all future UPDATE operations, always `SELECT id, name FROM api_listings WHERE provider_id = '...'` first to confirm real IDs before running UPDATE. Never use IDs derived from curl/audit output without a DB SELECT to verify.
+
+**M2M Trust duplicate cleanup (DO TOMORROW):**
+Two rows exist for M2M Trust Lean Six Sigma API:
+- `c90c14a8-d8e3-4405-8dc8-dc685f9a1261`
+- `2cd8b243-8162-4bc8-b0d2-edabe5e071b7`
+
+Both currently `payment_verified = true`. Need to investigate which is the real Andy Mitchell listing and remove the orphan. Read-only SELECT first, then DELETE only after confirming.
+
+**Standing lesson:** Andy's real listing IDs did not match IDs from the audit output. For all future UPDATE operations, always `SELECT id, name FROM api_listings WHERE provider_id = '...'` first to confirm real IDs before running UPDATE. Never use IDs derived from curl/audit output without a DB SELECT to verify.
 
 ---
 
