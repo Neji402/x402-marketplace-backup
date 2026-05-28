@@ -59,7 +59,10 @@ Both currently `payment_verified = true`. Read-only SELECT first to confirm whic
 **2. Investigate silent pre-upgrade UPDATE failures:**
 Earlier UPDATEs (Andy listing IDs from audit) silently failed pre-Pro upgrade — likely quota-related, already resolved by upgrade. Worth a quick check to confirm no other writes were silently dropped.
 
-**3. Endpoint-level URL/path support in listing model — future task (logged earlier)**
+**3. New signup/submission notifications — future task:**
+Currently no automated alert when a new provider signs up or a new listing is submitted. Options: (a) email-on-submit webhook, (b) admin page enhancement showing pending queue, or (c) daily digest email. Investigate AdminPage.jsx first to see what's already there. Priority: medium — affects how quickly Chet can respond to new providers.
+
+**4. Endpoint-level URL/path support in listing model — future task (logged earlier)**
 
 **Standing lesson:** Andy's real listing IDs did not match IDs from audit output. For all future UPDATEs, always `SELECT id, name FROM api_listings WHERE provider_id = '...'` first. Never use IDs derived from curl/audit output without a DB SELECT to verify.
 
