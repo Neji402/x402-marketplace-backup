@@ -4,6 +4,12 @@
 
 ---
 
+## Standing rules (apply every session, no exceptions)
+
+**No outbound communication.** Never send emails, Slack messages, LinkedIn messages, or any other outbound communication on Chet's behalf. Drafts only — Chet reviews and sends himself. If an instruction says "send X", treat it as "draft X for review". This applies regardless of which tool or API is available.
+
+---
+
 ## COMPLETED: Wallet validation fix (3 layers) — 27 May 2026, evening UK
 
 All three layers deployed and verified:
