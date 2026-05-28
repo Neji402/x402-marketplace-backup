@@ -130,9 +130,15 @@ function ListingCard({ listing }) {
         height: '100%', boxSizing: 'border-box',
       }}>
         <h3 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 600, color: C.t, fontFamily: F }}>{listing.name}</h3>
-        <p style={{ margin: '0 0 14px', fontSize: 13, color: C.tM, lineHeight: 1.55 }}>
+        <p style={{ margin: '0 0 10px', fontSize: 13, color: C.tM, lineHeight: 1.55 }}>
           {listing.description}
         </p>
+        <div style={{ marginBottom: 10 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: listing.payment_verified ? '#10B981' : C.tD }}>
+            {listing.payment_verified && <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#10B981', display: 'inline-block' }} />}
+            {listing.payment_verified ? 'x402 verified' : 'Listed'}
+          </span>
+        </div>
         <div style={{ fontSize: 12, color: C.tD, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <span>{listing.endpoints_count || 0} endpoints</span>
           {listing.payment_verified && (
