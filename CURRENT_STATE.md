@@ -221,6 +221,12 @@ No current DO NOT APPROVE blocks beyond Veklom (now rejected).
 - Should be implemented consistently across all listings, not as a one-off
 - **Not for now** — next week
 
+### 5. Future task: Endpoint-level URL/path support in listing data model (logged 28 May 2026)
+- Current model has one `base_url` per listing — conflates "where the listing lives" with "where payment is enforced"
+- Triggered by both Katsushi (OSS2API multi-skill paths) and Andy Mitchell (base URL returns 200, /tools/* layer returns 402)
+- Future schema should let providers declare individual endpoint paths under a service base, with payment enforcement at the path level
+- **Not for now** — requires schema design, migration, and form updates
+
 ### 3. Future task: 402 confirmation checkbox on listing form
 - The listing submission form should eventually require providers to confirm their endpoints return HTTP 402 before submitting
 - **Not for today** — separate future task
