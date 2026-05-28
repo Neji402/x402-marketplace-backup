@@ -27,30 +27,25 @@
 
 ---
 
-## IN PROGRESS: Payment status distinction on marketplace listings — 28 May 2026
+## COMPLETED: Payment status distinction on marketplace listings — 28 May 2026
 
-### APPROVED DECISIONS (locked, 28 May 2026)
-1. `payment_verified boolean NOT NULL DEFAULT false` added to `api_listings`. ✓ SQL CONFIRMED RUN.
-2. `vf` badge driven by `payment_verified` only. Remove hardcoded `vf:true` at App.jsx mapper; read `l.payment_verified` instead.
-3. `payment_verified = true`: Katsushi's 2 listings (OSS2API `825be5d7`, URL2AI `3919bb77`). All other 11 third-party = `false`. Chet's 11 hardcoded APIS stay `vf:true` in JS array.
-4. Pricing: `payment_verified = false` → hide per-call price entirely. `payment_verified = true` → show price as now.
-5. Badge: verified = "x402 verified" (green + dot). Not verified = "Listed" (grey, no dot).
-6. **Option A (approved):** For non-verified listings remove BOTH "pay-per-call" AND "x402" chips (not just price).
+### Final verified state (end of day 28 May 2026)
 
-### 8 frontend changes to implement (Step 2b — IN PROGRESS)
-- App.jsx mapper: `vf:true` → `vf:l.payment_verified||false`
-- App.jsx Card: remove "✓ verified" text; top-right → green dot + "x402 verified" if vf, else grey "Listed" no dot
-- App.jsx Card: hide price + separator dot if !vf
-- App.jsx Detail badge: always shown — green "x402 verified" if vf, grey "Listed" if not
-- App.jsx Detail: hide pay-per-call + x402 chips, filter Price range row if !vf
-- ListingDetailPage.jsx: replace hardcoded green "live" badge with payment_verified-driven badge
-- ListingDetailPage.jsx: remove pay-per-call + x402 chips; hide Price per request row if !payment_verified
-- ProviderPage.jsx: hide price + separator dot if !payment_verified
+**22 x402 verified listings (payment_verified = true):**
+- Chet's 11 Railway APIs — hardcoded vf:true in JS array, no DB rows
+- Katsushi/bittensorman — OSS2API `825be5d7`, URL2AI `3919bb77`
+- Andy Mitchell — M2M Trust Lean Six Sigma, UK Air Quality, Text Metrics, UK Waste Collection (all 4)
+- Ava Torres — all 5 AutoScrape listings (base_urls updated by Ava to /x402/v1/* paths on autoscrape-api-seven.vercel.app)
 
-**BUILD ORDER:**
-- Step 2a: SQL — DONE (Chet confirmed, 2 rows true: 825be5d7, 3919bb77)
-- Step 2b: Frontend — DONE. Committed `21354a2`, deployed to production 28 May 2026 ~afternoon UK.
-- Step 2c: DEPLOYED. https://www.payapi.market live. Chet inspecting in incognito.
+**2 Listed (payment_verified = false):**
+- Paul Wisely — x402 Agent-Payment Infrastructure
+- TensorFeed — TensorFeed (base_url also returns 404)
+
+**Deployed:** commits `21354a2` + `f34d1dd`, two redeploys evening 28 May 2026. All 20 prerendered routes regenerated against live DB.
+
+### Pending cleanup — next session
+- **Duplicate M2M Trust row** `c90c14a8-d8e3-4405-8dc8-dc685f9a1261` exists in DB — needs DELETE before next deploy
+- **Lesson logged:** Andy's real listing IDs did not match IDs from the audit output. For all future UPDATE operations, always `SELECT id, name FROM api_listings WHERE provider_id = '...'` first to confirm real IDs before running UPDATE. Never use IDs derived from curl/audit output without a DB SELECT to verify.
 
 ---
 
