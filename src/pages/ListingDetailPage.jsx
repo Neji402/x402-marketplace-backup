@@ -75,11 +75,12 @@ export default function ListingDetailPage() {
             <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
               <span style={{
                 padding: '3px 10px', borderRadius: 100, fontSize: 11, fontWeight: 600,
-                background: 'rgba(16,185,129,0.12)', color: '#10B981', fontFamily: M,
+                background: listing.payment_verified ? 'rgba(16,185,129,0.12)' : 'rgba(255,255,255,0.04)',
+                color: listing.payment_verified ? '#10B981' : C.tD, fontFamily: M,
                 display: 'inline-flex', alignItems: 'center', gap: 5,
               }}>
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'currentColor' }} />
-                live
+                {listing.payment_verified && <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'currentColor' }} />}
+                {listing.payment_verified ? 'x402 verified' : 'Listed'}
               </span>
               <span style={{ padding: '3px 10px', borderRadius: 100, fontSize: 11, fontWeight: 600, background: C.acD, color: C.ac, fontFamily: M }}>
                 {listing.category}
@@ -111,8 +112,7 @@ export default function ListingDetailPage() {
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 30 }}>
               {[
                 `${listing.endpoints_count || 0} endpoints`,
-                'pay-per-call',
-                'x402',
+                ...(listing.payment_verified ? ['pay-per-call', 'x402'] : []),
                 listing.network || 'Base',
               ].map(label => (
                 <span key={label} style={{ padding: '4px 12px', borderRadius: 100, fontSize: 11, fontWeight: 600, background: C.acD, color: C.ac, fontFamily: M }}>
@@ -175,7 +175,7 @@ export default function ListingDetailPage() {
               {[
                 ['Protocol', 'x402'],
                 ['Network', listing.network || 'Base'],
-                ['Price per request', priceRange(listing.price_min, listing.price_max)],
+                ...(listing.payment_verified ? [['Price per request', priceRange(listing.price_min, listing.price_max)]] : []),
                 ['Asset', 'USDC'],
                 ['Platform fee', '3%'],
               ].map(([k, v], i, arr) => (

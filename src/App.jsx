@@ -67,12 +67,11 @@ const Card=({a,idx=0,onClick})=>{
           {isProvider
             ?<Link to={`/provider/${provSlug}`} onClick={e=>e.stopPropagation()} style={{color:C.tM,textDecoration:"none"}}>{a.by}</Link>
             :a.by}
-          {a.vf&&<span style={{marginLeft:8,color:C.tM}}>✓ verified</span>}
         </div>
       </div>
-      <div style={{display:"flex",alignItems:"center",gap:6,fontSize:11,color:C.tD,whiteSpace:"nowrap"}}>
-        <span style={{width:6,height:6,borderRadius:"50%",background:live?"#10B981":"#6B7280",display:"inline-block"}}/>
-        {a._activeAgo||"live"}
+      <div style={{display:"flex",alignItems:"center",gap:6,fontSize:11,color:a.vf?"#10B981":C.tD,whiteSpace:"nowrap"}}>
+        {a.vf&&<span style={{width:6,height:6,borderRadius:"50%",background:"#10B981",display:"inline-block"}}/>}
+        {a.vf?"x402 verified":"Listed"}
       </div>
     </div>
 
@@ -80,8 +79,7 @@ const Card=({a,idx=0,onClick})=>{
 
     <div style={{fontSize:12,color:C.tD,display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}>
       <span>{a.ep} tools</span>
-      <span style={{color:C.bdH}}>·</span>
-      <span>{a.pr}</span>
+      {a.vf&&<><span style={{color:C.bdH}}>·</span><span>{a.pr}</span></>}
       <span style={{color:C.bdH}}>·</span>
       <span>{a.net}</span>
     </div>
@@ -108,7 +106,7 @@ const Detail=({a,onClose})=>{
         <div style={{display:"flex",gap:6,marginBottom:10,flexWrap:"wrap"}}>
           {a.tier==="featured"&&<Bd color={C.gold} bg={C.goldD}>★ featured</Bd>}
           <Bd color={a.st==="live"?C.gn:C.am} bg={a.st==="live"?C.gnD:C.amD}><span style={{width:6,height:6,borderRadius:"50%",background:"currentColor"}}/>{a.st}</Bd>
-          {a.vf&&<Bd color={C.pu} bg={C.puD}>✓ verified</Bd>}
+          <Bd color={a.vf?"#10B981":C.tD} bg={a.vf?"rgba(16,185,129,0.12)":C.gnD}>{a.vf?"x402 verified":"Listed"}</Bd>
         </div>
         <h2 style={{margin:"0 0 4px",fontSize:22,fontWeight:800,color:C.t}}>{a.name}</h2>
         <span style={{fontSize:13,color:C.tD}}>by <span style={{color:C.ac}}>{a.by}</span> · {a.net} · {a.ep} tools</span>
@@ -116,8 +114,8 @@ const Detail=({a,onClose})=>{
       <p style={{fontSize:14,color:C.tM,lineHeight:1.65,margin:"0 0 22px"}}>{a.desc}</p>
       <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:24}}>
         <Bd color={C.ac}>{a.ep} tools</Bd>
-        <Bd color={C.tM} bg={C.sf}>pay-per-call</Bd>
-        <Bd color={C.tM} bg={C.sf}>x402</Bd>
+        {a.vf&&<Bd color={C.tM} bg={C.sf}>pay-per-call</Bd>}
+        {a.vf&&<Bd color={C.tM} bg={C.sf}>x402</Bd>}
         <Bd color={C.tM} bg={C.sf}>{a.net}</Bd>
       </div>
       <div style={{fontSize:11,color:C.tD,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:10,fontWeight:600}}>Connect</div>
@@ -134,7 +132,7 @@ const Detail=({a,onClose})=>{
       </div>
       <div style={{fontSize:11,color:C.tD,textTransform:"uppercase",letterSpacing:"0.1em",margin:"18px 0 10px",fontWeight:600}}>Payment</div>
       <div style={{background:C.sf,border:`1px solid ${C.bd}`,borderRadius:10,padding:14}}>
-        {[["Protocol","x402"],["Network",a.net],["Price range",a.pr],["Asset","USDC"],["Tier",`${tier.label} (${tier.price})`],["Platform fee",tier.fee]].map(([k,v])=>
+        {[["Protocol","x402"],["Network",a.net],...(a.vf?[["Price range",a.pr]]:[]),["Asset","USDC"],["Tier",`${tier.label} (${tier.price})`],["Platform fee",tier.fee]].map(([k,v])=>
           <div key={k} style={{display:"flex",justifyContent:"space-between",padding:"5px 0"}}>
             <span style={{fontSize:13,color:C.tM}}>{k}</span>
             <span style={{fontSize:13,color:k==="Platform fee"?C.am:k==="Tier"?tier.color:C.ac,fontFamily:M,fontWeight:600}}>{v}</span>
@@ -297,7 +295,7 @@ export default function App(){
           ep:l.endpoints_count||0,pr:(parseFloat(l.price_min)===parseFloat(l.price_max)?`$${l.price_min}`:`$${l.price_min}–$${l.price_max}`),
           net:l.network||"Base",cat:l.category||"Data",
           tags:[l.category?.toLowerCase()].filter(Boolean),
-          st:"live",vf:true,ft:false,
+          st:"live",vf:l.payment_verified||false,ft:false,
           tier:prov?.tier==="featured"?"featured":"free",
           url:l.base_url,sse:l.mcp_endpoint||`${l.base_url}/mcp/sse`,
           c:l.total_requests||100,r:l.total_revenue||5,up:l.uptime_percentage||99.5,ms:l.avg_latency_ms||150,

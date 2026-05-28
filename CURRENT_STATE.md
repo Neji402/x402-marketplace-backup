@@ -29,33 +29,28 @@
 
 ## IN PROGRESS: Payment status distinction on marketplace listings — 28 May 2026
 
-### Step 1 audit findings (completed 28 May 2026)
+### APPROVED DECISIONS (locked, 28 May 2026)
+1. `payment_verified boolean NOT NULL DEFAULT false` added to `api_listings`. ✓ SQL CONFIRMED RUN.
+2. `vf` badge driven by `payment_verified` only. Remove hardcoded `vf:true` at App.jsx mapper; read `l.payment_verified` instead.
+3. `payment_verified = true`: Katsushi's 2 listings (OSS2API `825be5d7`, URL2AI `3919bb77`). All other 11 third-party = `false`. Chet's 11 hardcoded APIS stay `vf:true` in JS array.
+4. Pricing: `payment_verified = false` → hide per-call price entirely. `payment_verified = true` → show price as now.
+5. Badge: verified = "x402 verified" (green + dot). Not verified = "Listed" (grey, no dot).
+6. **Option A (approved):** For non-verified listings remove BOTH "pay-per-call" AND "x402" chips (not just price).
 
-**DB:** `api_listings` has no `payment_verified` or x402 field. Status values: `live` (13), `paused` (1), `pending_review` (1), `rejected` (4). No new field added yet.
-
-**Frontend rendering locations for status/pricing:**
-1. `App.jsx` Card component (marketplace grid) — green dot + "live" text, "✓ verified" text, price string `a.pr`
-2. `App.jsx` Detail panel (slide-out for hardcoded APIs) — status badge, verified badge, payment table with price
-3. `App.jsx` provider listing mapper (line 300) — hardcodes `vf:true` for ALL Supabase listings regardless of x402 status
-4. `ListingDetailPage.jsx` `/marketplace/[id]` — hardcoded green "live" badge, always-on "pay-per-call"/"x402" chips, price panel
-5. `ProviderPage.jsx` `/provider/[slug]` — "Live APIs" heading, price shown unconditionally
-6. `AdminPage.jsx` — internal only, shows raw status string
-
-**Key problem:** The `vf` (verified) field is hardcoded `true` for all provider listings at App.jsx:300. No DB field drives it.
-
-**APPROVED DECISIONS (locked, 28 May 2026):**
-1. Add `payment_verified boolean NOT NULL DEFAULT false` to `api_listings`.
-2. The "✓ verified" badge is driven by `payment_verified` only — one badge, one meaning: endpoint returns HTTP 402. Remove hardcoded `vf:true` at App.jsx:300; read `l.payment_verified` instead.
-3. `payment_verified = true`: Katsushi's 2 listings (OSS2API `825be5d7`, URL2AI `3919bb77`) + Chet's 11 hardcoded Railway APIs (already `vf:true` in JS array, no DB rows). All other 11 third-party listings = `false` by default.
-4. Pricing display: `payment_verified = false` → hide per-call price (show nothing rather than assert false pricing). `payment_verified = true` → show price as now.
-5. Badge wording: verified = "x402 verified" (green). Not verified = "Listed" (neutral grey, no green dot).
+### 8 frontend changes to implement (Step 2b — IN PROGRESS)
+- App.jsx mapper: `vf:true` → `vf:l.payment_verified||false`
+- App.jsx Card: remove "✓ verified" text; top-right → green dot + "x402 verified" if vf, else grey "Listed" no dot
+- App.jsx Card: hide price + separator dot if !vf
+- App.jsx Detail badge: always shown — green "x402 verified" if vf, grey "Listed" if not
+- App.jsx Detail: hide pay-per-call + x402 chips, filter Price range row if !vf
+- ListingDetailPage.jsx: replace hardcoded green "live" badge with payment_verified-driven badge
+- ListingDetailPage.jsx: remove pay-per-call + x402 chips; hide Price per request row if !payment_verified
+- ProviderPage.jsx: hide price + separator dot if !payment_verified
 
 **BUILD ORDER:**
-- Step 2a: SQL only — Chet runs manually in Supabase. DO NOT execute.
-- Step 2b: Frontend changes after SQL confirmed. Show summary before any deploy.
-- Step 2c: No deploy without Chet's explicit approval.
-
-**STATUS: Waiting for Chet to confirm Step 2a SQL has run.**
+- Step 2a: SQL — DONE (Chet confirmed, 2 rows true: 825be5d7, 3919bb77)
+- Step 2b: Frontend — IN PROGRESS
+- Step 2c: NO DEPLOY until Chet gives explicit approval
 
 ---
 

@@ -135,8 +135,12 @@ function ListingCard({ listing }) {
         </p>
         <div style={{ fontSize: 12, color: C.tD, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <span>{listing.endpoints_count || 0} endpoints</span>
-          <span style={{ color: C.bdH }}>·</span>
-          <span>{priceRange(listing.price_min, listing.price_max)}</span>
+          {listing.payment_verified && (
+            <>
+              <span style={{ color: C.bdH }}>·</span>
+              <span>{priceRange(listing.price_min, listing.price_max)}</span>
+            </>
+          )}
           <span style={{ color: C.bdH }}>·</span>
           <span style={{ color: C.ac, fontSize: 11, fontWeight: 500 }}>View details →</span>
         </div>
