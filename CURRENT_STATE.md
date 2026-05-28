@@ -10,11 +10,20 @@
 
 **Blocker: AutoScrape does not implement x402.** All 5 endpoints return HTTP 200 (valid params) or 400 (missing params). No `payment-required`/`x-payment-required` headers, no `/.well-known/x402.json`, no x402 OpenAPI extension. The API is entirely free/open — PayAPI Market lists it as a directory entry but is not a payment proxy.
 
-**PayAPI Market has no x402 discovery assets.** No `/.well-known/x402.json`, no `/openapi.yaml`. Only `/.well-known/ai-plugin.json` (v1 schema, deprecated).
+**PayAPI Market is a directory, not a payment proxy.** Third-party listings store a base_url and description only. No MCP server, no x402 proxy, no facilitator routing exists for any third-party listing. "Live on the marketplace" = listed in the directory, not payment-enforced.
+
+**Existing Bazaar integration covers only Chet's 11 Railway APIs.** The Railway MCP server (`web-production-18a32.up.railway.app`) returns x402 v2 HTTP 402 with CDP Facilitator (`https://api.cdp.coinbase.com/platform/v2/x402`), has `/.well-known/x402.json` with full Bazaar extension blocks (`extensions.bazaar.info`, `extensions.bazaar.schema`). No equivalent exists for any third-party provider.
 
 **CDP Bazaar ecosystem submissions are closed.** x402-foundation README explicitly states this. Active community directories: x402scan.com, Agentic.Market, Pay.sh, app.ampersend.ai/discover. `docs.cdp.coinbase.com/bazaar` returns 404.
 
-**Next decision needed from Chet:** Is Ava willing/able to add x402 middleware to autoscrape-api-seven.vercel.app? That is a prerequisite for any Bazaar/directory indexing. No code changes made yet.
+**Full x402 status of all 13 live third-party listings (audited 28 May 2026):**
+- Katsushi/bittensorman — OSS2API, URL2AI: **402 gated, x402 v1, correct USDC on Base** ✓
+- Paul Wisely — x402 Agent-Payment Infrastructure: 200 on root, x402-aware CORS headers but no gate
+- TensorFeed — TensorFeed: base_url `/api` returns **404** (broken)
+- Andy Mitchell — all 4 listings: **200, open, no x402**
+- Ava Torres — all 5 listings: **200, open, no x402**
+
+**Next decision needed from Chet:** Direction on AutoScrape/Ava — no contact made, waiting. No code changes made.
 
 ---
 
