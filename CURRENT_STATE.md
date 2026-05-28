@@ -33,7 +33,7 @@
 
 **22 x402 verified listings (payment_verified = true):**
 - Chet's 11 Railway APIs — hardcoded vf:true in JS array, no DB rows
-- Katsushi/bittensorman — OSS2API `825be5d7`, URL2AI `3919bb77`
+- Katsushi/bittensorman — OSS2API `825be5d7` (renamed "OSS2API Multi-skill Agent API", 4-skill description), URL2AI `3919bb77`
 - Andy Mitchell — M2M Trust Lean Six Sigma, UK Air Quality, Text Metrics, UK Waste Collection (all 4)
 - Ava Torres — all 5 AutoScrape listings (base_urls updated by Ava to /x402/v1/* paths on autoscrape-api-seven.vercel.app)
 
@@ -41,20 +41,27 @@
 - Paul Wisely — x402 Agent-Payment Infrastructure
 - TensorFeed — TensorFeed (base_url also returns 404)
 
-**Deployed:** commits `21354a2` + `f34d1dd`, multiple redeploys 28 May 2026. All 20 prerendered routes regenerated against live DB.
+**Infrastructure:** Supabase upgraded to Pro (28 May 2026 evening) — resolves silent write failures that occurred under free-tier quota cap. Earlier UPDATE attempts pre-upgrade may have silently failed without error.
 
-**Follow-up fix (28 May 2026, evening):** Added x402 verified / Listed badge to ProviderPage ListingCard — commit `608122d`, deployed. Provider pages now show badges matching the marketplace grid.
+**Frontend (this session):**
+- payment_verified badge/pricing distinction deployed across App.jsx, ListingDetailPage.jsx, ProviderPage.jsx — commit `21354a2`
+- ProviderPage ListingCard badge added (x402 verified / Listed) — commit `608122d`, deployed evening 28 May 2026
 
-### Pending cleanup — next session
+### Open tasks for tomorrow
 
-**M2M Trust duplicate cleanup (DO TOMORROW):**
-Two rows exist for M2M Trust Lean Six Sigma API:
+**1. M2M Trust duplicate cleanup:**
+Two rows exist for M2M Trust Lean Six Sigma API — investigate before touching:
 - `c90c14a8-d8e3-4405-8dc8-dc685f9a1261`
 - `2cd8b243-8162-4bc8-b0d2-edabe5e071b7`
 
-Both currently `payment_verified = true`. Need to investigate which is the real Andy Mitchell listing and remove the orphan. Read-only SELECT first, then DELETE only after confirming.
+Both currently `payment_verified = true`. Read-only SELECT first to confirm which is Andy's real listing, then DELETE the orphan only.
 
-**Standing lesson:** Andy's real listing IDs did not match IDs from the audit output. For all future UPDATE operations, always `SELECT id, name FROM api_listings WHERE provider_id = '...'` first to confirm real IDs before running UPDATE. Never use IDs derived from curl/audit output without a DB SELECT to verify.
+**2. Investigate silent pre-upgrade UPDATE failures:**
+Earlier UPDATEs (Andy listing IDs from audit) silently failed pre-Pro upgrade — likely quota-related, already resolved by upgrade. Worth a quick check to confirm no other writes were silently dropped.
+
+**3. Endpoint-level URL/path support in listing model — future task (logged earlier)**
+
+**Standing lesson:** Andy's real listing IDs did not match IDs from audit output. For all future UPDATEs, always `SELECT id, name FROM api_listings WHERE provider_id = '...'` first. Never use IDs derived from curl/audit output without a DB SELECT to verify.
 
 ---
 
