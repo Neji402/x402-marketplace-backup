@@ -49,8 +49,8 @@
 
 **BUILD ORDER:**
 - Step 2a: SQL — DONE (Chet confirmed, 2 rows true: 825be5d7, 3919bb77)
-- Step 2b: Frontend — IN PROGRESS
-- Step 2c: NO DEPLOY until Chet gives explicit approval
+- Step 2b: Frontend — DONE. Committed `21354a2`, deployed to production 28 May 2026 ~afternoon UK.
+- Step 2c: DEPLOYED. https://www.payapi.market live. Chet inspecting in incognito.
 
 ---
 
@@ -214,6 +214,12 @@ No current DO NOT APPROVE blocks beyond Veklom (now rejected).
 - Follow-up sent to `jan@apify.com` today (27 May 2026)
 - Awaiting response
 - No further action needed until reply arrives
+
+### 4. Future task: Endpoint/tool visibility on listing detail pages (logged 28 May 2026)
+- Currently `/marketplace/[id]` shows name, description, price, network, MCP config — but NOT the underlying endpoints/tools the listing covers
+- Triggered by Katsushi's request for OSS2API to show its 4 sub-skill paths
+- Should be implemented consistently across all listings, not as a one-off
+- **Not for now** — next week
 
 ### 3. Future task: 402 confirmation checkbox on listing form
 - The listing submission form should eventually require providers to confirm their endpoints return HTTP 402 before submitting
