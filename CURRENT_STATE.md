@@ -41,7 +41,9 @@
 - Paul Wisely — x402 Agent-Payment Infrastructure
 - TensorFeed — TensorFeed (base_url also returns 404)
 
-**Deployed:** commits `21354a2` + `f34d1dd`, two redeploys evening 28 May 2026. All 20 prerendered routes regenerated against live DB.
+**Deployed:** commits `21354a2` + `f34d1dd`, multiple redeploys 28 May 2026. All 20 prerendered routes regenerated against live DB.
+
+**Follow-up fix (28 May 2026, evening):** Added x402 verified / Listed badge to ProviderPage ListingCard — commit `608122d`, deployed. Provider pages now show badges matching the marketplace grid.
 
 ### Pending cleanup — next session
 
