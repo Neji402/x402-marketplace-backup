@@ -4,6 +4,20 @@
 
 ---
 
+## IN PROGRESS: CDP Bazaar / x402 indexing for AutoScrape — 28 May 2026
+
+### Step 1 audit findings (completed 28 May 2026, morning UK)
+
+**Blocker: AutoScrape does not implement x402.** All 5 endpoints return HTTP 200 (valid params) or 400 (missing params). No `payment-required`/`x-payment-required` headers, no `/.well-known/x402.json`, no x402 OpenAPI extension. The API is entirely free/open — PayAPI Market lists it as a directory entry but is not a payment proxy.
+
+**PayAPI Market has no x402 discovery assets.** No `/.well-known/x402.json`, no `/openapi.yaml`. Only `/.well-known/ai-plugin.json` (v1 schema, deprecated).
+
+**CDP Bazaar ecosystem submissions are closed.** x402-foundation README explicitly states this. Active community directories: x402scan.com, Agentic.Market, Pay.sh, app.ampersend.ai/discover. `docs.cdp.coinbase.com/bazaar` returns 404.
+
+**Next decision needed from Chet:** Is Ava willing/able to add x402 middleware to autoscrape-api-seven.vercel.app? That is a prerequisite for any Bazaar/directory indexing. No code changes made yet.
+
+---
+
 ## Standing rules (apply every session, no exceptions)
 
 **No outbound communication.** Never send emails, Slack messages, LinkedIn messages, or any other outbound communication on Chet's behalf. Drafts only — Chet reviews and sends himself. If an instruction says "send X", treat it as "draft X for review". This applies regardless of which tool or API is available.
