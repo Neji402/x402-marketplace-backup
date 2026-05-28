@@ -43,7 +43,19 @@
 
 **Key problem:** The `vf` (verified) field is hardcoded `true` for all provider listings at App.jsx:300. No DB field drives it.
 
-**Recommended approach:** Add a new boolean column `payment_verified` (default `false`) to `api_listings`, distinct from the workflow `status` field. Mapper reads `l.payment_verified` instead of hardcoding `vf:true`. Katsushi's 2 listings get `true`; the other 11 get `false`. Awaiting approval to proceed.
+**APPROVED DECISIONS (locked, 28 May 2026):**
+1. Add `payment_verified boolean NOT NULL DEFAULT false` to `api_listings`.
+2. The "✓ verified" badge is driven by `payment_verified` only — one badge, one meaning: endpoint returns HTTP 402. Remove hardcoded `vf:true` at App.jsx:300; read `l.payment_verified` instead.
+3. `payment_verified = true`: Katsushi's 2 listings (OSS2API `825be5d7`, URL2AI `3919bb77`) + Chet's 11 hardcoded Railway APIs (already `vf:true` in JS array, no DB rows). All other 11 third-party listings = `false` by default.
+4. Pricing display: `payment_verified = false` → hide per-call price (show nothing rather than assert false pricing). `payment_verified = true` → show price as now.
+5. Badge wording: verified = "x402 verified" (green). Not verified = "Listed" (neutral grey, no green dot).
+
+**BUILD ORDER:**
+- Step 2a: SQL only — Chet runs manually in Supabase. DO NOT execute.
+- Step 2b: Frontend changes after SQL confirmed. Show summary before any deploy.
+- Step 2c: No deploy without Chet's explicit approval.
+
+**STATUS: Waiting for Chet to confirm Step 2a SQL has run.**
 
 ---
 
