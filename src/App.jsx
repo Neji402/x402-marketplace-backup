@@ -69,9 +69,12 @@ const Card=({a,idx=0,onClick})=>{
             :a.by}
         </div>
       </div>
-      <div style={{display:"flex",alignItems:"center",gap:6,fontSize:11,color:a.vf?"#10B981":C.tD,whiteSpace:"nowrap"}}>
-        {a.vf&&<span style={{width:6,height:6,borderRadius:"50%",background:"#10B981",display:"inline-block"}}/>}
-        {a.vf?"x402 verified":"Listed"}
+      <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:3,fontSize:11,whiteSpace:"nowrap"}}>
+        <span style={{color:C.tD}}>{a._activeAgo||"live"}</span>
+        <span style={{display:"flex",alignItems:"center",gap:4,color:a.vf?"#10B981":C.tD}}>
+          {a.vf&&<span style={{width:5,height:5,borderRadius:"50%",background:"#10B981",display:"inline-block"}}/>}
+          {a.vf?"x402 verified":"Listed"}
+        </span>
       </div>
     </div>
 
