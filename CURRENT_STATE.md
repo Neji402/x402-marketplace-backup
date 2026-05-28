@@ -27,6 +27,26 @@
 
 ---
 
+## IN PROGRESS: Payment status distinction on marketplace listings — 28 May 2026
+
+### Step 1 audit findings (completed 28 May 2026)
+
+**DB:** `api_listings` has no `payment_verified` or x402 field. Status values: `live` (13), `paused` (1), `pending_review` (1), `rejected` (4). No new field added yet.
+
+**Frontend rendering locations for status/pricing:**
+1. `App.jsx` Card component (marketplace grid) — green dot + "live" text, "✓ verified" text, price string `a.pr`
+2. `App.jsx` Detail panel (slide-out for hardcoded APIs) — status badge, verified badge, payment table with price
+3. `App.jsx` provider listing mapper (line 300) — hardcodes `vf:true` for ALL Supabase listings regardless of x402 status
+4. `ListingDetailPage.jsx` `/marketplace/[id]` — hardcoded green "live" badge, always-on "pay-per-call"/"x402" chips, price panel
+5. `ProviderPage.jsx` `/provider/[slug]` — "Live APIs" heading, price shown unconditionally
+6. `AdminPage.jsx` — internal only, shows raw status string
+
+**Key problem:** The `vf` (verified) field is hardcoded `true` for all provider listings at App.jsx:300. No DB field drives it.
+
+**Recommended approach:** Add a new boolean column `payment_verified` (default `false`) to `api_listings`, distinct from the workflow `status` field. Mapper reads `l.payment_verified` instead of hardcoding `vf:true`. Katsushi's 2 listings get `true`; the other 11 get `false`. Awaiting approval to proceed.
+
+---
+
 ## Standing rules (apply every session, no exceptions)
 
 **No outbound communication.** Never send emails, Slack messages, LinkedIn messages, or any other outbound communication on Chet's behalf. Drafts only — Chet reviews and sends himself. If an instruction says "send X", treat it as "draft X for review". This applies regardless of which tool or API is available.
