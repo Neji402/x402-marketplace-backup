@@ -47,36 +47,29 @@
 - payment_verified badge/pricing distinction deployed across App.jsx, ListingDetailPage.jsx, ProviderPage.jsx — commit `21354a2`
 - ProviderPage ListingCard badge added (x402 verified / Listed) — commit `608122d`, deployed evening 28 May 2026
 
-### IN PROGRESS: Bazaar indexing — Ava Torres 5 routes (29 May 2026)
+### COMPLETED: Bazaar indexing — Ava Torres 5 routes (29 May 2026)
 
-**LOCKED DECISIONS:**
-- Path B: adapt existing `/Users/chetp/Downloads/Code & Scripts/cdp_settle_test.py` to target Ava's 5 routes
-- Buyer wallet: `0x171d8021b98c53DCbB3c9C30CBbBeb1b01850fCA` (funded: ~0.17 USDC, ~0.000520 ETH on Base mainnet)
-- Key handling: Chet sets `BUYER_KEY=<key>` at shell prompt for one execution — never written to file or given to Claude Code
-- CDP key file: `/Users/chetp/Documents/api-keys/cdp-payapi.json` (id + privateKey, accessible to scripts)
-- CDP key ID: `00acd142-1723-46d8-ba11-7890dc7ebf23`
-- All Python deps confirmed installed: x402 2.6.0, eth_account, httpx, pyjwt, cryptography
-- 5 separate calls @ $0.01 each = $0.05 total USDC
-- Hard stop after first call: confirm tx hash on basescan before running remaining 4
+All 5 AutoScrape routes settled via CDP Facilitator on 29 May 2026. $0.05 total USDC spent from buyer wallet `0x171d8021b98c53DCbB3c9C30CBbBeb1b01850fCA`. AutoScrape should appear in Bazaar search within hours/days.
 
-**Target routes (GET, query params as shown):**
-1. `https://autoscrape-api-seven.vercel.app/x402/v1/business-entity/search?query=Apple&states=NY`
-2. `https://autoscrape-api-seven.vercel.app/x402/v1/building-permits/search?city=chicago&keyword=roof&maxResults=1`
-3. `https://autoscrape-api-seven.vercel.app/x402/v1/sec-edgar/filings?tickers=AAPL&formTypes=10-K&maxFilings=1`
-4. `https://autoscrape-api-seven.vercel.app/x402/v1/irs-990/search?query=Red%20Cross&state=NY&maxResults=1`
-5. `https://autoscrape-api-seven.vercel.app/x402/v1/whois/lookup?domain=google.com`
+**Settlement TX hashes (Base mainnet):**
+1. Business Registry (`/x402/v1/business-entity/search`) — `0xdb46331b...`
+2. Building Permits (`/x402/v1/building-permits/search`) — `0xda2a7d12...`
+3. SEC EDGAR (`/x402/v1/sec-edgar/filings`) — `0x2eab2864...`
+4. IRS 990 (`/x402/v1/irs-990/search`) — `0xc6bd3ce3...`
+5. WHOIS (`/x402/v1/whois/lookup`) — `0xe662c04e...`
 
-**Script:** `~/Desktop/ava_bazaar_settle.py` — takes route number 1-5 as arg
-**Run command:** ` BUYER_KEY=<key> python3 ~/Desktop/ava_bazaar_settle.py 1` (leading space keeps key out of shell history)
-**CDP key file:** `/Users/chetp/Documents/api-keys/cdp-payapi.json` (read at runtime)
-**Flow:** GET route → 402 challenge header → x402Client signs → CDP verify → CDP settle → tx hash
-**After each run:** confirm tx hash on basescan before next route
-**When complete:** report all 5 tx hashes to Ava (draft email, no auto-send)
-**STATUS: Script written, Chet running from own terminal. Route 1 first, stop for confirmation.**
+**Next:** Draft email to Ava Torres (`avatorresdev@gmail.com`) with all 5 tx hashes — no auto-send, Chet reviews first.
 
 ---
 
 ### Open tasks for tomorrow
+
+**0. SECURITY — Rotate buyer test wallet (by Monday 1 June 2026):**
+The private key for `0x171d8021b98c53DCbB3c9C30CBbBeb1b01850fCA` was exposed in the Claude Code chat transcript today (29 May 2026) during the Bazaar settlement session. Key was set via `BUYER_KEY=` env var at the shell prompt — not written to a file — but the transcript captures it.
+- Move remaining USDC + ETH balance off this wallet to a fresh address
+- Create a new CDP-managed wallet (MPC key, never exported) for future x402 test payments
+- Retire the MetaMask-imported key — do not reuse for anything
+- Deadline: before Monday 2 June 2026
 
 **1. M2M Trust duplicate cleanup:**
 Two rows exist for M2M Trust Lean Six Sigma API — investigate before touching:
