@@ -66,7 +66,13 @@
 4. `https://autoscrape-api-seven.vercel.app/x402/v1/irs-990/search?query=Red%20Cross&state=NY&maxResults=1`
 5. `https://autoscrape-api-seven.vercel.app/x402/v1/whois/lookup?domain=google.com`
 
-**STATUS: Script adapted, awaiting Chet to run with BUYER_KEY set in own terminal.**
+**Script:** `~/Desktop/ava_bazaar_settle.py` — takes route number 1-5 as arg
+**Run command:** ` BUYER_KEY=<key> python3 ~/Desktop/ava_bazaar_settle.py 1` (leading space keeps key out of shell history)
+**CDP key file:** `/Users/chetp/Documents/api-keys/cdp-payapi.json` (read at runtime)
+**Flow:** GET route → 402 challenge header → x402Client signs → CDP verify → CDP settle → tx hash
+**After each run:** confirm tx hash on basescan before next route
+**When complete:** report all 5 tx hashes to Ava (draft email, no auto-send)
+**STATUS: Script written, Chet running from own terminal. Route 1 first, stop for confirmation.**
 
 ---
 
