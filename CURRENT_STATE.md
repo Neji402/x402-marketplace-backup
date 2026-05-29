@@ -47,6 +47,29 @@
 - payment_verified badge/pricing distinction deployed across App.jsx, ListingDetailPage.jsx, ProviderPage.jsx — commit `21354a2`
 - ProviderPage ListingCard badge added (x402 verified / Listed) — commit `608122d`, deployed evening 28 May 2026
 
+### IN PROGRESS: Bazaar indexing — Ava Torres 5 routes (29 May 2026)
+
+**LOCKED DECISIONS:**
+- Path B: adapt existing `/Users/chetp/Downloads/Code & Scripts/cdp_settle_test.py` to target Ava's 5 routes
+- Buyer wallet: `0x171d8021b98c53DCbB3c9C30CBbBeb1b01850fCA` (funded: ~0.17 USDC, ~0.000520 ETH on Base mainnet)
+- Key handling: Chet sets `BUYER_KEY=<key>` at shell prompt for one execution — never written to file or given to Claude Code
+- CDP key file: `/Users/chetp/Documents/api-keys/cdp-payapi.json` (id + privateKey, accessible to scripts)
+- CDP key ID: `00acd142-1723-46d8-ba11-7890dc7ebf23`
+- All Python deps confirmed installed: x402 2.6.0, eth_account, httpx, pyjwt, cryptography
+- 5 separate calls @ $0.01 each = $0.05 total USDC
+- Hard stop after first call: confirm tx hash on basescan before running remaining 4
+
+**Target routes (GET, query params as shown):**
+1. `https://autoscrape-api-seven.vercel.app/x402/v1/business-entity/search?query=Apple&states=NY`
+2. `https://autoscrape-api-seven.vercel.app/x402/v1/building-permits/search?city=chicago&keyword=roof&maxResults=1`
+3. `https://autoscrape-api-seven.vercel.app/x402/v1/sec-edgar/filings?tickers=AAPL&formTypes=10-K&maxFilings=1`
+4. `https://autoscrape-api-seven.vercel.app/x402/v1/irs-990/search?query=Red%20Cross&state=NY&maxResults=1`
+5. `https://autoscrape-api-seven.vercel.app/x402/v1/whois/lookup?domain=google.com`
+
+**STATUS: Script adapted, awaiting Chet to run with BUYER_KEY set in own terminal.**
+
+---
+
 ### Open tasks for tomorrow
 
 **1. M2M Trust duplicate cleanup:**
