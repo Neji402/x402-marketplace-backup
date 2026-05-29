@@ -49,16 +49,25 @@
 
 ### COMPLETED: Bazaar indexing — Ava Torres 5 routes (29 May 2026)
 
-All 5 AutoScrape routes settled via CDP Facilitator on 29 May 2026. $0.05 total USDC spent from buyer wallet `0x171d8021b98c53DCbB3c9C30CBbBeb1b01850fCA`. AutoScrape should appear in Bazaar search within hours/days.
+Two rounds completed on 29 May 2026. Total spend: $0.10 USDC from buyer wallet `0x171d8021b98c53DCbB3c9C30CBbBeb1b01850fCA` (~$0.10 USDC remaining). AutoScrape should appear in Bazaar search within hours/days.
 
-**Settlement TX hashes (Base mainnet):**
+**Round 1 TX hashes (Base mainnet) — initial index:**
 1. Business Registry (`/x402/v1/business-entity/search`) — `0xdb46331b...`
 2. Building Permits (`/x402/v1/building-permits/search`) — `0xda2a7d12...`
 3. SEC EDGAR (`/x402/v1/sec-edgar/filings`) — `0x2eab2864...`
 4. IRS 990 (`/x402/v1/irs-990/search`) — `0xc6bd3ce3...`
 5. WHOIS (`/x402/v1/whois/lookup`) — `0xe662c04e...`
 
-**Next:** Draft email to Ava Torres (`avatorresdev@gmail.com`) with all 5 tx hashes — no auto-send, Chet reviews first.
+**Round 2 TX hashes (Base mainnet) — expanded keyword metadata:**
+1. Business Registry — `0x39bfc830129d5d9d926d3388ec7e4bab10d2b0a61d8034d1546d397353f0fd6b`
+2. Building Permits — `0xd195d6eb0796017095443dc00e16a6324d62735386e2288d02f43d5a3b7e1464`
+3. SEC EDGAR — `0x707f89d17e0628639c604085dabc4acc0e4f2a6b47322485d6bc96ba8af7e4b8`
+4. IRS 990 — `0x70c15e1c4247c675de197ec0ae6d135e99404501cd12e04219212f6db8315e1b`
+5. WHOIS — `0x147d040a42c16481a6e16b3ff0555b9829cd660449b8733a07dbd1ce4c2e5c15`
+
+**Provider precedent:** PayAPI funded both rounds as a one-off for Ava's onboarding. Going forward, providers self-fund Bazaar re-index calls from their treasury once earning.
+
+**Next:** Draft email to Ava Torres (`avatorresdev@gmail.com`) with round 2 tx hashes — no auto-send, Chet reviews first.
 
 ---
 
