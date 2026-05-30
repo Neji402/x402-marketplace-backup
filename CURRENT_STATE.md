@@ -71,6 +71,45 @@ Two rounds completed on 29 May 2026. Total spend: $0.10 USDC from buyer wallet `
 
 ---
 
+### FOUNDER POST — write Sunday 31 May, publish Monday 1 June before midday
+
+**Slug:** TBD (something like `three-builders-one-week`)
+**Length:** ~800-1200 words
+**Language:** British English in body (no em-dashes, no AI-generated aesthetic). American spelling OK in SEO meta title only.
+**Constraints:** No mention of BSC/Solana — post covers only what is live on Base.
+**After publish:** Send Ava the link immediately (draft email, Chet sends).
+
+---
+
+**Opening hook:**
+"This week three independent builders shipped real x402-payable APIs on PayAPI Market. One of them volunteered a sentence that says it better than I can."
+
+---
+
+**Section 2 — the verified-vs-listed distinction:**
+- Most x402 marketplaces list APIs that do not actually charge anything
+- This week's audit revealed 11 of 13 third-party listings on PayAPI Market were not x402-gated either
+- Built a system that distinguishes verified (returns 402, real settlement) from listed (in directory, not yet payment-enabled)
+
+---
+
+**Section 3 — Ava's quote (verbatim, do not paraphrase):**
+> "PayAPI was the first place where AutoScrape's public-records APIs were verified through the full agent-payment loop, not just listed: x402 challenge, CDP Facilitator settlement, and Bazaar discovery. That matters because buyers can route KYB, merchant underwriting, permit-lead, SEC EDGAR, IRS 990, and WHOIS checks through a real payable endpoint instead of a demo."
+
+---
+
+**Section 4 — the three providers:**
+- **Andy Mitchell** — hobbyist who engineered properly. Four UK data APIs (M2M Trust, UK Air Quality, Text Metrics, UK Waste Collection) at energybilltoolkit.co.uk. Pushed back correctly on a wrong audit, fixed everything within hours.
+- **Ava Torres / AutoScrape** — five US public-records APIs. Shipped x402-gated mirrors in 12 hours after honest feedback. Added Bazaar v2 metadata next morning. Now ranking #1 on Bazaar for SEC EDGAR and IRS 990 searches.
+- **Katsushi (bittensorman)** — OSS2API Multi-skill Agent API (background removal, URL analysis, browser extraction, security scan) plus URL2AI Agent APIs.
+
+---
+
+**Closing CTA:**
+"If you've got data agents would pay to query, the listing flow takes 10 minutes at payapi.market"
+
+---
+
 ### Open tasks for tomorrow
 
 **0. SECURITY — Rotate buyer test wallet (by Monday 1 June 2026):**
