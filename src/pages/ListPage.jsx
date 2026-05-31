@@ -3,8 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import PageShell from '../components/PageShell';
 import SEOHead from '../components/SEOHead';
 import { C, F, M } from '../theme';
-import { createProvider, createListing, setSession } from '../lib/store';
-import { notifyAdminNewListing, notifyProviderWelcome } from '../lib/notify';
+import { setSession } from '../lib/store';
 
 const STEPS = ['Your Details', 'Your API', 'Choose Tier', 'Review'];
 const CATEGORIES = ['Data', 'Verification', 'Intelligence', 'Tools', 'Finance'];
@@ -70,40 +69,32 @@ export default function ListPage() {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const prov = await createProvider(provider);
-      if (!prov) throw new Error('Failed to create provider account. Check your details and try again.');
+      // All Supabase writes and admin email are handled server-side.
+      const r = await fetch('/api/submit-listing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider, api, tier }),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || 'Submission failed. Please try again.');
 
-      // Featured tier: create the listing in a "paused" sentinel state
-      // (means "awaiting Stripe payment"), then redirect to Stripe Checkout.
-      // The webhook flips it to 'pending_review' after successful payment.
-      // Free tier: create the listing with default status and show success.
-      const listingStatus = tier === 'featured' ? 'paused' : undefined;
-      const listing = await createListing({ ...api, provider_id: prov.id, status: listingStatus });
-      if (!listing) throw new Error('Failed to create listing. The API details may be invalid.');
-
+      const { provider: prov, listing } = data;
       setSession(prov.id);
-      notifyProviderWelcome(prov);
 
       if (tier === 'featured') {
-        // Kick off Stripe Checkout. Don't notify admin yet — that fires from
-        // the webhook once payment clears.
-        const r = await fetch('/api/stripe-checkout', {
+        // Listing created as 'paused'. Kick off Stripe Checkout — webhook
+        // flips status to 'pending_review' and notifies admin after payment.
+        const r2 = await fetch('/api/stripe-checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: prov.email,
-            provider_id: prov.id,
-            listing_id: listing.id,
-          }),
+          body: JSON.stringify({ email: prov.email, provider_id: prov.id, listing_id: listing.id }),
         });
-        const data = await r.json();
-        if (!data?.url) throw new Error('Could not start Stripe Checkout. Your listing was saved. Please complete payment from the dashboard.');
-        window.location.href = data.url;
-        return; // never falls through to setSubmitted
+        const stripe = await r2.json();
+        if (!stripe?.url) throw new Error('Could not start Stripe Checkout. Your listing was saved. Please complete payment from the dashboard.');
+        window.location.href = stripe.url;
+        return;
       }
 
-      // Free tier
-      notifyAdminNewListing(listing, prov);
       setSubmitted(true);
     } catch (err) {
       console.error('[list] submit error:', err);
