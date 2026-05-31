@@ -769,6 +769,7 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong>: ${a.endpoints} endpoints. $
   <p>Build-in-public posts and technical deep-dives from PayAPI Market.</p>
   <p><small><em>Last updated: ${TODAY}</em></small></p>
   <ul>
+    <li><a href="/blog/the-week-payapi-started-telling-the-truth">The week PayAPI Market started telling the truth</a> - 2026-05-31 · 7 min read</li>
     <li><a href="/blog/what-is-the-x402-protocol">What is the x402 Protocol?</a> - 2026-03-10 · 6 min read</li>
     <li><a href="/blog/x402-vs-api-keys-vs-oauth">x402 vs API Keys vs OAuth</a> - 2026-03-17 · 8 min read</li>
     <li><a href="/blog/how-to-list-your-api-in-10-minutes">How to List Your API on PayAPI Market in 10 Minutes</a> - 2026-03-24 · 7 min read</li>
@@ -799,6 +800,7 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong>: ${a.endpoints} endpoints. $
 // route definition the same shape as ROUTES above.
 // ---------------------------------------------------------------------------
 const BLOG_POSTS = [
+  { slug: 'the-week-payapi-started-telling-the-truth', title: 'The week PayAPI Market started telling the truth', description: 'I pulled my own product launch. Then three independent builders shipped real x402-payable APIs in 48 hours. Here is what happened, and what it taught me about distinguishing real settlement from theatre.', date: '2026-05-31', updated: '2026-05-31', readMin: 7 },
   { slug: 'what-is-the-x402-protocol', title: 'What is the x402 Protocol?', description: 'x402 lets AI agents pay APIs per request in USDC. No API keys, no accounts, no subscriptions. Just HTTP with a payment step.', date: '2026-03-10', updated: '2026-03-10', readMin: 6 },
   { slug: 'x402-vs-api-keys-vs-oauth', title: 'x402 vs API Keys vs OAuth', description: 'Three ways to authenticate API calls. Only one was built for AI agents. Here is how they compare.', date: '2026-03-17', updated: '2026-03-17', readMin: 8 },
   { slug: 'how-to-list-your-api-in-10-minutes', title: 'How to List Your API on PayAPI Market in 10 Minutes', description: 'Clone a template, set your prices, deploy, and submit. Your API is live and earning from AI agents in under 10 minutes.', date: '2026-03-24', updated: '2026-03-24', readMin: 7 },
