@@ -1,4 +1,5 @@
 // Blog post registry. Markdown files are loaded as raw strings via Vite's ?raw query.
+import the_week_payapi from './the-week-payapi-started-telling-the-truth.md?raw';
 import what_is_x402 from './what-is-the-x402-protocol.md?raw';
 import x402_vs_keys from './x402-vs-api-keys-vs-oauth.md?raw';
 import list_in_10 from './how-to-list-your-api-in-10-minutes.md?raw';
@@ -9,6 +10,16 @@ import domain_experts from './why-domain-experts-will-replace-api-developers.md?
 import x402_linux from './x402-from-coinbase-to-linux-foundation.md?raw';
 
 export const POSTS = [
+  {
+    slug: 'the-week-payapi-started-telling-the-truth',
+    title: 'The week PayAPI Market started telling the truth',
+    description: 'I pulled my own product launch. Then three independent builders shipped real x402-payable APIs in 48 hours. Here is what happened, and what it taught me about distinguishing real settlement from theatre.',
+    date: '2026-05-31',
+    updated: '2026-05-31',
+    author: 'Chet Parker',
+    readMin: 7,
+    body: the_week_payapi,
+  },
   {
     slug: 'what-is-the-x402-protocol',
     title: 'What is the x402 Protocol?',
