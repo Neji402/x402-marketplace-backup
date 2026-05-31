@@ -71,7 +71,16 @@ Two rounds completed on 29 May 2026. Total spend: $0.10 USDC from buyer wallet `
 
 ---
 
-### FOUNDER POST — write Sunday 31 May, publish Monday 1 June before midday
+### COMPLETED: Founder post published — 31 May 2026
+
+**Canonical URL:** `https://www.payapi.market/blog/the-week-payapi-started-telling-the-truth`
+**Slug:** `the-week-payapi-started-telling-the-truth`
+**Published:** 31 May 2026. Prerendered static HTML confirmed in build (21 routes total).
+**Next:** Send Ava the link (draft email, no auto-send). This is the canonical URL for provider distribution.
+
+---
+
+### ~~FOUNDER POST — write Sunday 31 May, publish Monday 1 June before midday~~
 
 **Slug:** TBD (something like `three-builders-one-week`)
 **Length:** ~800-1200 words
