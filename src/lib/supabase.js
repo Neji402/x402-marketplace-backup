@@ -7,7 +7,13 @@ let _client = null;
 
 if (supabaseUrl.startsWith('http') && supabaseKey.length > 0) {
   try {
-    _client = createClient(supabaseUrl, supabaseKey);
+    _client = createClient(supabaseUrl, supabaseKey, {
+      auth: {
+        detectSessionInUrl: true,
+        persistSession: true,
+        autoRefreshToken: true,
+      },
+    });
   } catch (e) {
     console.error('[supabase] createClient failed:', e.message);
   }

@@ -241,8 +241,10 @@ export default function DashboardPage() {
     let mounted = true;
 
     async function init() {
-      // getSession() waits for any pending URL hash token exchange before returning,
-      // so it reliably reflects the session after a magic link redirect.
+      // Small delay to give the Supabase client time to detect and exchange
+      // the magic link hash token before we call getSession().
+      await new Promise(r => setTimeout(r, 100));
+      if (!mounted) return;
       const { data: { session }, error } = await supabase.auth.getSession();
       console.log('[dashboard] getSession on mount — email:', session?.user?.email ?? 'none', '| error:', error?.message ?? 'none');
       if (!mounted) return;
