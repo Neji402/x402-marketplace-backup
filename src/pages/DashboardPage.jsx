@@ -279,22 +279,27 @@ export default function DashboardPage() {
     setSending(true);
     setAuthError(null);
 
-    const prov = await getProviderByEmail(email.trim().toLowerCase());
-    if (!prov) {
-      setSending(false);
-      setAuthError('No provider account found for that email. Have you listed an API yet?');
-      return;
-    }
+    const timeout = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('Request timed out. Please check your connection and try again.')), 10000)
+    );
 
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim().toLowerCase(),
-      options: { shouldCreateUser: true, emailRedirectTo: 'https://payapi.market/dashboard' },
-    });
-    setSending(false);
-    if (error) {
-      setAuthError(error.message || 'Failed to send link. Please try again.');
-    } else {
-      setView('sent');
+    try {
+      const { error } = await Promise.race([
+        supabase.auth.signInWithOtp({
+          email: email.trim().toLowerCase(),
+          options: { shouldCreateUser: true, emailRedirectTo: 'https://payapi.market/dashboard' },
+        }),
+        timeout,
+      ]);
+      if (error) {
+        setAuthError(error.message || 'Failed to send link. Please try again.');
+      } else {
+        setView('sent');
+      }
+    } catch (err) {
+      setAuthError(err.message || 'Request timed out. Please try again.');
+    } finally {
+      setSending(false);
     }
   }
 
