@@ -1,7 +1,6 @@
-// POST /api/get-provider
-// Returns the provider row and their listings for the authenticated user.
-// Uses SUPABASE_SERVICE_ROLE_KEY to bypass RLS, but verifies the caller's
-// JWT first so only the authenticated user can fetch their own data.
+// POST /api/get-provider { email }
+// Returns the provider row and their listings for the given email.
+// Uses SUPABASE_SERVICE_ROLE_KEY to bypass RLS.
 
 import { createClient } from '@supabase/supabase-js';
 
@@ -9,7 +8,7 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     return res.status(204).end();
   }
 
@@ -19,29 +18,25 @@ export default async function handler(req, res) {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return res.status(500).json({ error: 'Server misconfigured' });
 
-  // Verify the caller's Supabase JWT
-  const authHeader = req.headers.authorization;
-  const accessToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
-  if (!accessToken) return res.status(401).json({ error: 'Missing auth token' });
+  let body = req.body;
+  if (typeof body === 'string') {
+    try { body = JSON.parse(body); } catch { body = {}; }
+  }
+
+  const { email } = body || {};
+  if (!email) return res.status(400).json({ error: 'email required' });
 
   const supabase = createClient(url, serviceKey);
 
-  const { data: { user }, error: authErr } = await supabase.auth.getUser(accessToken);
-  if (authErr || !user?.email) {
-    return res.status(401).json({ error: 'Invalid or expired session' });
-  }
-
-  // Fetch the provider row matching the authenticated user's email
   const { data: provider, error: provErr } = await supabase
     .from('providers')
     .select('*')
-    .eq('email', user.email)
+    .eq('email', email.trim().toLowerCase())
     .maybeSingle();
 
   if (provErr) return res.status(500).json({ error: provErr.message });
   if (!provider) return res.status(404).json({ error: 'No provider account found for this email' });
 
-  // Fetch their listings
   const { data: listings, error: listErr } = await supabase
     .from('api_listings')
     .select('*')
