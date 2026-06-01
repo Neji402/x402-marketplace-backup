@@ -4,7 +4,7 @@ import PageShell from '../components/PageShell';
 import SEOHead from '../components/SEOHead';
 import { C, F, M } from '../theme';
 import { supabase } from '../lib/supabase';
-import { getProviderByEmail, getListingsByProvider, updateListing, updateProvider } from '../lib/store';
+import { updateListing, updateProvider } from '../lib/store';
 
 const STATUS_COLOR = { live: '#10B981', pending_review: '#F59E0B', paused: '#6B7280', rejected: '#EF4444' };
 const HEALTH_COLOR = { healthy: '#10B981', degraded: '#F59E0B', down: '#EF4444', unknown: '#6B7280' };
@@ -202,23 +202,30 @@ export default function DashboardPage() {
   const [listings, setListings] = useState([]);
   const loadingRef = useRef(false);
 
-  async function loadProviderData(userEmail) {
+  async function loadProviderData(accessToken, userEmail) {
     if (loadingRef.current) return;
     loadingRef.current = true;
     console.log('[dashboard] loadProviderData called with email:', userEmail);
     try {
-      const prov = await getProviderByEmail(userEmail);
-      console.log('[dashboard] providers table result:', prov ? prov.email : 'null — no matching provider');
-      if (!prov) {
-        if (supabase) await supabase.auth.signOut();
-        setAuthError('No provider account found for that email. Please list your API first.');
-        setView('form');
+      const res = await fetch('/api/get-provider', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${accessToken}` },
+      });
+      const data = await res.json();
+      console.log('[dashboard] get-provider response:', res.status, data.error ?? `provider=${data.provider?.email}, listings=${data.listings?.length}`);
+      if (!res.ok) {
+        if (res.status === 404) {
+          if (supabase) await supabase.auth.signOut();
+          setAuthError('No provider account found for that email. Please list your API first.');
+          setView('form');
+        } else {
+          setAuthError(data.error || 'Failed to load your dashboard. Please try again.');
+          setView('form');
+        }
         return;
       }
-      const provListings = await getListingsByProvider(prov.id);
-      console.log('[dashboard] listings loaded:', provListings.length);
-      setProvider(prov);
-      setListings(provListings);
+      setProvider(data.provider);
+      setListings(data.listings);
       setView('dashboard');
     } finally {
       loadingRef.current = false;
@@ -239,8 +246,8 @@ export default function DashboardPage() {
       const { data: { session }, error } = await supabase.auth.getSession();
       console.log('[dashboard] getSession on mount — email:', session?.user?.email ?? 'none', '| error:', error?.message ?? 'none');
       if (!mounted) return;
-      if (session?.user?.email) {
-        await loadProviderData(session.user.email);
+      if (session?.access_token && session?.user?.email) {
+        await loadProviderData(session.access_token, session.user.email);
       } else {
         setView('form');
       }
@@ -256,8 +263,8 @@ export default function DashboardPage() {
         setProvider(null);
         setListings([]);
         setView('form');
-      } else if (event === 'SIGNED_IN' && session?.user?.email) {
-        await loadProviderData(session.user.email);
+      } else if (event === 'SIGNED_IN' && session?.access_token && session?.user?.email) {
+        await loadProviderData(session.access_token, session.user.email);
       }
     });
 
