@@ -258,7 +258,7 @@ export default function DashboardPage() {
 
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim().toLowerCase(),
-      options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/dashboard` },
+      options: { shouldCreateUser: true, emailRedirectTo: 'https://payapi.market/dashboard' },
     });
     setSending(false);
     if (error) {
