@@ -205,8 +205,10 @@ export default function DashboardPage() {
   async function loadProviderData(userEmail) {
     if (loadingRef.current) return;
     loadingRef.current = true;
+    console.log('[dashboard] loadProviderData called with email:', userEmail);
     try {
       const prov = await getProviderByEmail(userEmail);
+      console.log('[dashboard] providers table result:', prov ? prov.email : 'null — no matching provider');
       if (!prov) {
         if (supabase) await supabase.auth.signOut();
         setAuthError('No provider account found for that email. Please list your API first.');
@@ -214,6 +216,7 @@ export default function DashboardPage() {
         return;
       }
       const provListings = await getListingsByProvider(prov.id);
+      console.log('[dashboard] listings loaded:', provListings.length);
       setProvider(prov);
       setListings(provListings);
       setView('dashboard');
@@ -228,19 +231,37 @@ export default function DashboardPage() {
       return;
     }
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    let mounted = true;
+
+    async function init() {
+      // getSession() waits for any pending URL hash token exchange before returning,
+      // so it reliably reflects the session after a magic link redirect.
+      const { data: { session }, error } = await supabase.auth.getSession();
+      console.log('[dashboard] getSession on mount — email:', session?.user?.email ?? 'none', '| error:', error?.message ?? 'none');
+      if (!mounted) return;
       if (session?.user?.email) {
         await loadProviderData(session.user.email);
-      } else if (event === 'SIGNED_OUT') {
+      } else {
+        setView('form');
+      }
+    }
+
+    init();
+
+    // Listen for subsequent auth events (sign-out, token refresh, new sign-in)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      console.log('[dashboard] onAuthStateChange — event:', event, '| email:', session?.user?.email ?? 'none');
+      if (!mounted) return;
+      if (event === 'SIGNED_OUT') {
         setProvider(null);
         setListings([]);
         setView('form');
-      } else if (!session) {
-        setView('form');
+      } else if (event === 'SIGNED_IN' && session?.user?.email) {
+        await loadProviderData(session.user.email);
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => { mounted = false; subscription.unsubscribe(); };
   }, []);
 
   async function handleSendLink(e) {
