@@ -214,7 +214,11 @@ export default function DashboardPage() {
       const data = await res.json();
       console.log('[dashboard] get-provider response:', res.status, data.error ?? `provider=${data.provider?.email}, listings=${data.listings?.length}`);
       if (!res.ok) {
-        if (res.status === 404) {
+        if (res.status === 401) {
+          // Stale or expired token — sign out silently and show clean login form.
+          if (supabase) await supabase.auth.signOut();
+          setView('form');
+        } else if (res.status === 404) {
           if (supabase) await supabase.auth.signOut();
           setAuthError('No provider account found for that email. Please list your API first.');
           setView('form');
@@ -241,6 +245,18 @@ export default function DashboardPage() {
     let mounted = true;
 
     async function init() {
+      // Check for error fragments in the URL hash (e.g. expired OTP, access denied).
+      // Supabase redirects with #error=access_denied&error_code=otp_expired etc.
+      // Clear the hash and sign out any stale session — show a clean form, no error.
+      const hash = window.location.hash;
+      if (hash && (hash.includes('error=') || hash.includes('error_code='))) {
+        console.log('[dashboard] error fragment in URL hash — clearing and signing out:', hash);
+        window.history.replaceState(null, '', window.location.pathname);
+        await supabase.auth.signOut();
+        if (mounted) setView('form');
+        return;
+      }
+
       // Small delay to give the Supabase client time to detect and exchange
       // the magic link hash token before we call getSession().
       await new Promise(r => setTimeout(r, 100));
