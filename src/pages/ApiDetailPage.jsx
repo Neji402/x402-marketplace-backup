@@ -4,6 +4,7 @@ import PageShell from '../components/PageShell';
 import SEOHead from '../components/SEOHead';
 import { C, F, M } from '../theme';
 import { getAllListings, slugify } from '../lib/store';
+import { SEED_APIS } from '../lib/seed-apis';
 
 const HEALTH_COLOR = { healthy: '#10B981', degraded: '#F59E0B', down: '#EF4444', unknown: '#6B7280' };
 
@@ -77,6 +78,30 @@ export default function ApiDetailPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Check seed (hardcoded) APIs first — they're not in Supabase
+    const seed = SEED_APIS.find(a => slugify(a.name) === slug);
+    if (seed) {
+      const parts = seed.pr.replace(/\$/g, '').split('–');
+      setListing({
+        name: seed.name,
+        description: seed.desc,
+        category: seed.cat,
+        base_url: seed.url,
+        mcp_endpoint: seed.sse,
+        endpoints_count: seed.ep,
+        price_min: parts[0],
+        price_max: parts[parts.length - 1],
+        uptime_percentage: seed.up,
+        avg_latency_ms: seed.ms,
+        payment_verified: seed.vf,
+        health_status: 'unknown',
+        network: seed.net,
+        providers: { name: seed.by },
+      });
+      setLoading(false);
+      return;
+    }
+    // Fall back to Supabase for provider-submitted listings
     getAllListings().then(rows => {
       const found = rows.find(l => slugify(l.name) === slug);
       setListing(found || null);
