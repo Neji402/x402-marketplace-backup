@@ -22,15 +22,15 @@ export default async function handler(req, res) {
   if (!email) return res.status(400).json({ error: 'email required' });
 
   const stripeKey = process.env.STRIPE_SECRET_KEY;
-  const priceId = process.env.STRIPE_PRICE_ID;
+  const priceId = process.env.STRIPE_PRICE_ID || 'price_1TKxfSGsm0thebjziyJvDRgR';
 
-  if (!stripeKey || !priceId) {
+  if (!stripeKey) {
     console.log(`[stripe-checkout] MOCK — no STRIPE_SECRET_KEY set. email=${email} provider_id=${provider_id}`);
     return res.status(200).json({
       ok: true,
       mock: true,
-      url: `https://payapi.market/dashboard?stripe=success`,
-      message: 'Stripe not configured — mock redirect. Set STRIPE_SECRET_KEY and STRIPE_PRICE_ID in Vercel env vars.',
+      url: `https://payapi.market/dashboard?upgraded=true`,
+      message: 'Stripe not configured — mock redirect. Set STRIPE_SECRET_KEY in Vercel env vars.',
     });
   }
 
@@ -41,8 +41,8 @@ export default async function handler(req, res) {
       mode: 'subscription',
       customer_email: email,
       line_items: [{ price: priceId, quantity: 1 }],
-      success_url: 'https://payapi.market/dashboard?stripe=success',
-      cancel_url: 'https://payapi.market/dashboard?stripe=cancelled',
+      success_url: 'https://payapi.market/dashboard?upgraded=true',
+      cancel_url: 'https://payapi.market/dashboard',
       metadata: { provider_id: provider_id || '', listing_id: listing_id || '' },
     });
 

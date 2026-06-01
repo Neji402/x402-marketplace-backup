@@ -51,8 +51,11 @@ const Card=({a,idx=0,onClick})=>{
   }}>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:variant==="emphasis"?6:10,gap:12}}>
       <div style={{flex:1,minWidth:0}}>
-        <h3 style={{margin:0,fontSize:16,fontWeight:600,color:C.t,fontFamily:F,letterSpacing:"-0.01em"}}>{a.name}</h3>
-        <div style={{fontSize:12,color:C.tD,marginTop:2}}>
+        <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",marginBottom:2}}>
+          <h3 style={{margin:0,fontSize:16,fontWeight:600,color:C.t,fontFamily:F,letterSpacing:"-0.01em"}}>{a.name}</h3>
+          {a.tier==="featured"&&<span style={{display:"inline-flex",alignItems:"center",gap:3,padding:"1px 7px",borderRadius:100,fontSize:10,fontWeight:700,color:"#F59E0B",background:"rgba(245,158,11,0.12)",fontFamily:M,letterSpacing:"0.03em"}}>★ featured</span>}
+        </div>
+        <div style={{fontSize:12,color:C.tD}}>
           {isProvider
             ?<Link to={`/provider/${provSlug}`} onClick={e=>e.stopPropagation()} style={{color:C.tM,textDecoration:"none"}}>{a.by}</Link>
             :a.by}
@@ -94,7 +97,7 @@ const Detail=({a,onClose})=>{
       <button onClick={onClose} style={{float:"right",background:C.sf,border:`1px solid ${C.bd}`,color:C.tD,width:30,height:30,borderRadius:8,cursor:"pointer",fontSize:15,display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
       <div style={{marginBottom:20}}>
         <div style={{display:"flex",gap:6,marginBottom:10,flexWrap:"wrap"}}>
-          {a.tier==="featured"&&<Bd color={C.gold} bg={C.goldD}>★ featured</Bd>}
+          {a.tier==="featured"&&<Bd color="#F59E0B" bg="rgba(245,158,11,0.12)">★ featured</Bd>}
           <Bd color={a.st==="live"?C.gn:C.am} bg={a.st==="live"?C.gnD:C.amD}><span style={{width:6,height:6,borderRadius:"50%",background:"currentColor"}}/>{a.st}</Bd>
           <Bd color={a.vf?"#10B981":C.tD} bg={a.vf?"rgba(16,185,129,0.12)":C.gnD}>{a.vf?"x402 verified":"Listed"}</Bd>
           {a.hs&&<Bd color={{healthy:"#10B981",degraded:"#F59E0B",down:"#EF4444",unknown:"#6B7280"}[a.hs]||"#6B7280"}><span style={{width:6,height:6,borderRadius:"50%",background:"currentColor"}}/>{a.hs==="healthy"?`${a.up}% uptime`:a.hs}</Bd>}

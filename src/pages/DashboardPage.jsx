@@ -64,10 +64,14 @@ function EditModal({ listing, provider, onSave, onClose }) {
   );
 }
 
-function Dashboard({ provider: initProv, listings: initListings, onLogout }) {
+const GOLD = '#F59E0B';
+
+function Dashboard({ provider: initProv, listings: initListings, onLogout, upgraded }) {
   const [provider, setProvider] = useState(initProv);
   const [listings, setListings] = useState(initListings);
   const [editTarget, setEditTarget] = useState(null);
+  const [upgrading, setUpgrading] = useState(false);
+  const [upgradeError, setUpgradeError] = useState(null);
 
   function handleEditSave({ updatedListing, updatedProvider }) {
     setListings(prev => prev.map(l => l.id === updatedListing.id ? updatedListing : l));
@@ -75,8 +79,39 @@ function Dashboard({ provider: initProv, listings: initListings, onLogout }) {
     setEditTarget(null);
   }
 
+  async function handleUpgrade() {
+    setUpgrading(true);
+    setUpgradeError(null);
+    try {
+      const res = await fetch('/api/stripe-checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: provider.email, provider_id: provider.id }),
+      });
+      const data = await res.json();
+      if (data?.url) {
+        window.location.href = data.url;
+      } else {
+        setUpgradeError('Could not start checkout. Please try again.');
+        setUpgrading(false);
+      }
+    } catch {
+      setUpgradeError('Network error. Please try again.');
+      setUpgrading(false);
+    }
+  }
+
+  const isFeatured = provider.tier === 'featured';
+
   return (
     <div style={{ maxWidth: 800, margin: '0 auto', padding: '48px 32px 80px' }}>
+
+      {/* Upgrade success banner */}
+      {upgraded && (
+        <div style={{ background: 'rgba(16,185,129,0.10)', border: '1px solid rgba(16,185,129,0.30)', borderRadius: 10, padding: '14px 18px', marginBottom: 24, fontSize: 14, color: '#10B981', lineHeight: 1.5 }}>
+          🎉 You're now a Featured provider! Your listings appear first in the marketplace.
+        </div>
+      )}
 
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 36 }}>
@@ -95,7 +130,7 @@ function Dashboard({ provider: initProv, listings: initListings, onLogout }) {
       </div>
 
       {/* Provider info strip */}
-      <div style={{ background: C.sf, border: `1px solid ${C.bd}`, borderRadius: 10, padding: '14px 20px', marginBottom: 28, display: 'flex', gap: 32, flexWrap: 'wrap' }}>
+      <div style={{ background: C.sf, border: `1px solid ${C.bd}`, borderRadius: 10, padding: '14px 20px', marginBottom: isFeatured ? 16 : 12, display: 'flex', gap: 32, flexWrap: 'wrap', alignItems: 'center' }}>
         <div>
           <div style={{ fontSize: 10, color: C.tD, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 3 }}>Name</div>
           <div style={{ fontSize: 13, color: C.t }}>{provider.name || '—'}</div>
@@ -106,9 +141,34 @@ function Dashboard({ provider: initProv, listings: initListings, onLogout }) {
         </div>
         <div>
           <div style={{ fontSize: 10, color: C.tD, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 3 }}>Tier</div>
-          <div style={{ fontSize: 13, color: C.t }}>{provider.tier || 'free'}</div>
+          {isFeatured
+            ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 10px', borderRadius: 100, fontSize: 12, fontWeight: 700, color: GOLD, background: `${GOLD}18`, fontFamily: M }}>★ Featured</span>
+            : <div style={{ fontSize: 13, color: C.tD }}>Free</div>
+          }
         </div>
       </div>
+
+      {/* Upgrade CTA for free tier */}
+      {!isFeatured && (
+        <div style={{ background: C.sf, border: `1px solid ${C.bd}`, borderRadius: 10, padding: '16px 20px', marginBottom: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: C.t, marginBottom: 2 }}>★ Upgrade to Featured — $49/mo</div>
+            <div style={{ fontSize: 12, color: C.tD }}>First in marketplace results · Gold badge · Reduced 2.5% fee (keep 97.5%)</div>
+          </div>
+          <div>
+            <button
+              onClick={handleUpgrade}
+              disabled={upgrading}
+              style={{ padding: '8px 20px', borderRadius: 8, border: 'none', background: GOLD, color: '#000', fontSize: 13, fontWeight: 700, cursor: upgrading ? 'wait' : 'pointer', fontFamily: F, opacity: upgrading ? 0.7 : 1, whiteSpace: 'nowrap' }}
+            >
+              {upgrading ? 'Redirecting…' : 'Upgrade to Featured'}
+            </button>
+            {upgradeError && <div style={{ fontSize: 12, color: '#EF4444', marginTop: 6 }}>{upgradeError}</div>}
+          </div>
+        </div>
+      )}
+
+      {isFeatured && <div style={{ marginBottom: 28 }} />}
 
       {/* Listings */}
       <h2 style={{ margin: '0 0 14px', fontSize: 17, fontWeight: 700, color: C.t, fontFamily: F }}>Your APIs</h2>
@@ -200,6 +260,7 @@ export default function DashboardPage() {
   const [authError, setAuthError] = useState(null);
   const [provider, setProvider] = useState(null);
   const [listings, setListings] = useState([]);
+  const [upgraded, setUpgraded] = useState(false);
   const loadingRef = useRef(false);
 
   async function loadProviderData(accessToken, userEmail) {
@@ -230,6 +291,12 @@ export default function DashboardPage() {
       }
       setProvider(data.provider);
       setListings(data.listings);
+      // Detect ?upgraded=true from Stripe success redirect and clean the URL.
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('upgraded') === 'true') {
+        setUpgraded(true);
+        window.history.replaceState(null, '', window.location.pathname);
+      }
       setView('dashboard');
     } finally {
       loadingRef.current = false;
@@ -338,7 +405,7 @@ export default function DashboardPage() {
     return (
       <PageShell>
         <SEOHead title="Provider Dashboard | PayAPI Market" path="/dashboard" noindex />
-        <Dashboard provider={provider} listings={listings} onLogout={handleLogout} />
+        <Dashboard provider={provider} listings={listings} onLogout={handleLogout} upgraded={upgraded} />
       </PageShell>
     );
   }
