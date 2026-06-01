@@ -310,9 +310,16 @@ export default function DashboardPage() {
     e.preventDefault();
     setError(null);
     const trimmedEmail = email.trim().toLowerCase();
-    if (trimmedEmail === ADMIN_EMAIL && password !== ADMIN_PASSWORD) {
-      setError('Incorrect password.');
-      return;
+    if (trimmedEmail === ADMIN_EMAIL) {
+      if (password !== ADMIN_PASSWORD) {
+        setError('Incorrect password.');
+        return;
+      }
+    } else {
+      if (password.length > 0) {
+        setError("Providers don't need a password — leave it blank.");
+        return;
+      }
     }
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({ email: trimmedEmail }));
     await loadProviderData(trimmedEmail);
@@ -364,12 +371,13 @@ export default function DashboardPage() {
             required
           />
           <input
-            style={{ ...inputStyle, marginBottom: 12 }}
+            style={{ ...inputStyle, marginBottom: 6 }}
             type="password"
             value={password}
             onChange={e => setPassword(e.target.value)}
-            placeholder="Password (admin only)"
+            placeholder="Password"
           />
+          <p style={{ margin: '0 0 12px', fontSize: 12, color: C.tD, textAlign: 'left' }}>Providers: leave password blank</p>
           <button
             type="submit"
             disabled={loading || !email}
