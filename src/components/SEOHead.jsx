@@ -7,13 +7,13 @@ const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;
 // ---- Per-page configs ----
 export const PAGE_SEO = {
   home: {
-    title: "PayAPI Market | UK's API Marketplace for AI Agents - x402 Protocol",
-    description: 'The UK marketplace for x402 APIs. 22 live APIs for AI agents. Property, companies, weather, vehicles, finance, HMO licensing, waste collection, air quality, text analytics, and more. 124,715+ UK licensed rental records. Free to list, keep 97%. Alternative to RapidAPI and Coinbase Agentic Market for domain experts.',
+    title: "PayAPI Market — The UK's x402 marketplace for AI agents",
+    description: 'PayAPI Market is the UK\'s x402 API marketplace for AI agents. Browse 22+ live APIs — property, companies, weather, finance, vehicles, HMO licensing and more. AI agents pay per request in USDC. Free to list. Providers keep 97%. No API keys, no subscriptions.',
     path: '/',
-    keywords: 'UK property data API, Companies House API, postcode lookup API, pay per request API, x402 marketplace, AI agent API marketplace, MCP API directory, USDC API payments, micropayment API, x402 protocol, RapidAPI alternative',
+    keywords: 'PayAPI Market, UK property data API, Companies House API, postcode lookup API, pay per request API, AI agent API marketplace, MCP API directory, USDC API payments, x402 protocol, RapidAPI alternative',
   },
   about: {
-    title: 'About PayAPI Market: Why We Built the x402 API Marketplace',
+    title: 'About PayAPI Market | Why We Built an x402 API Directory for AI Agents',
     description: 'PayAPI Market is the first marketplace designed for the agent economy. List your API, keep 97%, get discovered by every agent on the network.',
     path: '/about',
     keywords: 'about payapi market, payapi market, api monetization',

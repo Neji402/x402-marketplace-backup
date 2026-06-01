@@ -174,7 +174,7 @@ export default function HomePage() {
             textTransform: 'uppercase', letterSpacing: '0.1em',
             marginBottom: 16, fontWeight: 600,
           }}>
-            x402 marketplace · live
+            PayAPI Market · live
           </div>
           <h1 style={{
             margin: '0 0 18px',
@@ -210,7 +210,7 @@ export default function HomePage() {
             No code required. We handle payments, hosting, and discovery. You keep 97%.
           </p>
           <p aria-hidden="false" style={{ position: 'absolute', left: '-9999px', top: 'auto', width: 1, height: 1, overflow: 'hidden' }}>
-            UK property data API, Companies House API, postcode lookup API, pay per request API, x402 marketplace, AI agent API marketplace, MCP API directory, USDC API payments, micropayment API
+            PayAPI Market, UK property data API, Companies House API, postcode lookup API, pay per request API, AI agent API marketplace, MCP API directory, USDC API payments, micropayment API
           </p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
             <Link

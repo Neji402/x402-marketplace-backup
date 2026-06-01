@@ -23,7 +23,7 @@ const M="'Geist Mono','SF Mono',monospace";
 
 const APIS = SEED_APIS;
 
-const CATS=["All","Data","Verification","Intelligence","Tools"];
+const CATS=["All","Data","Tools","Verification","Intelligence","Finance"];
 const TIERS={featured:{fee:"2.5%",label:"Featured",color:C.gold,bg:C.goldD,border:C.goldM,price:"$49/mo"},free:{fee:"3%",label:"Free",color:C.tD,bg:"transparent",border:C.bd,price:"Free"}};
 
 const Bd=({children,color=C.ac,bg})=><span style={{display:"inline-flex",alignItems:"center",gap:4,padding:"3px 10px",borderRadius:100,fontSize:11,fontWeight:600,letterSpacing:"0.03em",color,background:bg||`${color}15`,fontFamily:M}}>{children}</span>;
@@ -314,7 +314,7 @@ export default function App(){
   const allApis=[...APIS,...providerListings];
   const enriched=allApis.map((a,idx)=>({...a,_activeAgo:activeAgo(idx)}));
 
-  const sorted=enriched.filter(a=>{const s=q.toLowerCase();return(!s||a.name.toLowerCase().includes(s)||a.tag.toLowerCase().includes(s)||a.tags.some(t=>t.includes(s)))&&(cat==="All"||a.cat===cat)});
+  const sorted=enriched.filter(a=>{const s=q.toLowerCase();return(!s||a.name.toLowerCase().includes(s)||a.tag.toLowerCase().includes(s)||(a.desc||"").toLowerCase().includes(s)||a.tags.some(t=>t.includes(s)))&&(cat==="All"||a.cat===cat)});
   const featured=sorted.filter(a=>a.tier==="featured").sort((a,b)=>b.c-a.c);
   const rest=sorted.filter(a=>a.tier!=="featured").sort((a,b)=>sort==="calls"?b.c-a.c:sort==="revenue"?b.r-a.r:b.up-a.up);
   const f=[...featured,...rest];
@@ -377,7 +377,7 @@ export default function App(){
 
     <div style={{maxWidth:1120,margin:"14px auto",padding:"0 32px 48px",display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(360px,1fr))",gap:16}}>
       {f.map((a,i)=><Card key={a.id} a={a} idx={i}/>)}
-      {!f.length&&<div style={{gridColumn:"1/-1",textAlign:"center",padding:"60px 0"}}><p style={{fontSize:15,color:C.tD}}>No APIs found.</p><Link to="/list" style={{marginTop:10,display:"inline-block",padding:"10px 20px",borderRadius:10,border:`1px solid ${C.ac}`,color:C.ac,fontSize:13,textDecoration:"none"}}>List yours →</Link></div>}
+      {!f.length&&<div style={{gridColumn:"1/-1",textAlign:"center",padding:"60px 0"}}><p style={{fontSize:15,color:C.tD}}>No results found.</p><button onClick={()=>{sQ("");sC("All")}} style={{marginTop:10,display:"inline-block",padding:"10px 20px",borderRadius:10,border:`1px solid ${C.bd}`,color:C.tM,fontSize:13,background:"transparent",cursor:"pointer",fontFamily:F}}>Clear filters</button></div>}
     </div>
 
     <div style={{maxWidth:760,margin:"24px auto 0",padding:"0 32px"}}>
