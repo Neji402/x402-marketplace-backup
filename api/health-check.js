@@ -40,7 +40,7 @@ export default async function handler(req, res) {
   if (!listings?.length) return res.status(200).json({ ok: true, checked: 0, message: 'No live listings' });
 
   const results = await Promise.allSettled(listings.map(async (listing) => {
-    const url = `${listing.base_url.replace(/\/$/, '')}/health`;
+    const url = `${new URL(listing.base_url).origin}/health`;
     let health_status = 'down';
     let statusCode = null;
     let latencyMs = null;
