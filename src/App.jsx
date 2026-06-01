@@ -81,6 +81,7 @@ const Card=({a,idx=0,onClick})=>{
     <p style={{margin:variant==="emphasis"?"4px 0 14px":"6px 0 14px",fontSize:13,color:C.tM,lineHeight:1.55}}>{a.tag}</p>
 
     <div style={{fontSize:12,color:C.tD,display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}>
+      {a.hs&&<><span style={{display:"inline-flex",alignItems:"center",gap:4}}><span style={{width:6,height:6,borderRadius:"50%",background:{healthy:"#10B981",degraded:"#F59E0B",down:"#EF4444",unknown:"#6B7280"}[a.hs]||"#6B7280",flexShrink:0}}/>{a.up}%</span><span style={{color:C.bdH}}>·</span></>}
       <span>{a.ep} tools</span>
       {a.vf&&<><span style={{color:C.bdH}}>·</span><span>{a.pr}</span></>}
       <span style={{color:C.bdH}}>·</span>
@@ -110,6 +111,7 @@ const Detail=({a,onClose})=>{
           {a.tier==="featured"&&<Bd color={C.gold} bg={C.goldD}>★ featured</Bd>}
           <Bd color={a.st==="live"?C.gn:C.am} bg={a.st==="live"?C.gnD:C.amD}><span style={{width:6,height:6,borderRadius:"50%",background:"currentColor"}}/>{a.st}</Bd>
           <Bd color={a.vf?"#10B981":C.tD} bg={a.vf?"rgba(16,185,129,0.12)":C.gnD}>{a.vf?"x402 verified":"Listed"}</Bd>
+          {a.hs&&<Bd color={{healthy:"#10B981",degraded:"#F59E0B",down:"#EF4444",unknown:"#6B7280"}[a.hs]||"#6B7280"}><span style={{width:6,height:6,borderRadius:"50%",background:"currentColor"}}/>{a.hs==="healthy"?`${a.up}% uptime`:a.hs}</Bd>}
         </div>
         <h2 style={{margin:"0 0 4px",fontSize:22,fontWeight:800,color:C.t}}>{a.name}</h2>
         <span style={{fontSize:13,color:C.tD}}>by <span style={{color:C.ac}}>{a.by}</span> · {a.net} · {a.ep} tools</span>
@@ -301,7 +303,7 @@ export default function App(){
           st:"live",vf:l.payment_verified||false,ft:false,
           tier:prov?.tier==="featured"?"featured":"free",
           url:l.base_url,sse:l.mcp_endpoint||`${l.base_url}/mcp/sse`,
-          c:l.total_requests||100,r:l.total_revenue||5,up:l.uptime_percentage||99.5,ms:l.avg_latency_ms||150,
+          c:l.total_requests||100,r:l.total_revenue||5,up:l.uptime_percentage||99.5,ms:l.avg_latency_ms||150,hs:l.health_status||"unknown",
         };
       });
       setPL(mapped);
