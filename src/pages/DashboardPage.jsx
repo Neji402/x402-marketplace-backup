@@ -254,9 +254,11 @@ function Dashboard({ provider: initProv, listings: initListings, onLogout, upgra
 }
 
 export default function DashboardPage() {
-  const [view, setView] = useState('init'); // 'init' | 'form' | 'sent' | 'dashboard'
+  const [view, setView] = useState('init'); // 'init' | 'form' | 'verify' | 'dashboard'
   const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
   const [sending, setSending] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [authError, setAuthError] = useState(null);
   const [provider, setProvider] = useState(null);
   const [listings, setListings] = useState([]);
@@ -312,22 +314,6 @@ export default function DashboardPage() {
     let mounted = true;
 
     async function init() {
-      // Check for error fragments in the URL hash (e.g. expired OTP, access denied).
-      // Supabase redirects with #error=access_denied&error_code=otp_expired etc.
-      // Clear the hash and sign out any stale session — show a clean form, no error.
-      const hash = window.location.hash;
-      if (hash && (hash.includes('error=') || hash.includes('error_code='))) {
-        console.log('[dashboard] error fragment in URL hash — clearing and signing out:', hash);
-        window.history.replaceState(null, '', window.location.pathname);
-        await supabase.auth.signOut();
-        if (mounted) setView('form');
-        return;
-      }
-
-      // Small delay to give the Supabase client time to detect and exchange
-      // the magic link hash token before we call getSession().
-      await new Promise(r => setTimeout(r, 100));
-      if (!mounted) return;
       const { data: { session }, error } = await supabase.auth.getSession();
       console.log('[dashboard] getSession on mount — email:', session?.user?.email ?? 'none', '| error:', error?.message ?? 'none');
       if (!mounted) return;
@@ -370,19 +356,44 @@ export default function DashboardPage() {
       const { error } = await Promise.race([
         supabase.auth.signInWithOtp({
           email: email.trim().toLowerCase(),
-          options: { shouldCreateUser: true, emailRedirectTo: 'https://payapi.market/dashboard' },
+          options: { shouldCreateUser: false },
         }),
         timeout,
       ]);
       if (error) {
-        setAuthError(error.message || 'Failed to send link. Please try again.');
+        setAuthError(error.message || 'Failed to send code. Please try again.');
       } else {
-        setView('sent');
+        setView('verify');
       }
     } catch (err) {
       setAuthError(err.message || 'Request timed out. Please try again.');
     } finally {
       setSending(false);
+    }
+  }
+
+  async function handleVerifyCode(e) {
+    e.preventDefault();
+    if (!supabase) { setAuthError('Auth not configured.'); return; }
+    setVerifying(true);
+    setAuthError(null);
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: email.trim().toLowerCase(),
+        token: code.trim(),
+        type: 'email',
+      });
+      if (error) {
+        setAuthError(error.message || 'Invalid code. Please try again.');
+      } else if (data?.session?.access_token && data?.session?.user?.email) {
+        await loadProviderData(data.session.access_token, data.session.user.email);
+      } else {
+        setAuthError('Verification failed. Please try again.');
+      }
+    } catch (err) {
+      setAuthError(err.message || 'Verification failed. Please try again.');
+    } finally {
+      setVerifying(false);
     }
   }
 
@@ -410,23 +421,59 @@ export default function DashboardPage() {
     );
   }
 
-  if (view === 'sent') {
+  if (view === 'verify') {
     return (
       <PageShell>
-        <SEOHead title="Check your email | PayAPI Market" path="/dashboard" noindex />
+        <SEOHead title="Enter your code | PayAPI Market" path="/dashboard" noindex />
         <div style={{ maxWidth: 420, margin: '0 auto', padding: '80px 32px', textAlign: 'center' }}>
           <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'rgba(59,130,246,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', fontSize: 22 }}>✉</div>
-          <h1 style={{ margin: '0 0 10px', fontSize: 22, fontWeight: 700, color: C.t, fontFamily: F }}>Check your email</h1>
+          <h1 style={{ margin: '0 0 10px', fontSize: 22, fontWeight: 700, color: C.t, fontFamily: F }}>Enter your code</h1>
           <p style={{ margin: '0 0 24px', fontSize: 14, color: C.tM, lineHeight: 1.7 }}>
-            We sent a sign-in link to <strong style={{ color: C.t }}>{email}</strong>.
-            Click it to open your dashboard — the link expires in 1 hour.
+            We sent a 6-digit code to <strong style={{ color: C.t }}>{email}</strong>.
+            Check your spam folder if it doesn't arrive within a minute.
           </p>
-          <button
-            onClick={() => { setView('form'); setAuthError(null); }}
-            style={{ background: 'none', border: 'none', color: C.ac, fontSize: 13, cursor: 'pointer', fontFamily: F, textDecoration: 'underline' }}
-          >
-            Use a different email
-          </button>
+          <form onSubmit={handleVerifyCode}>
+            <input
+              style={{ ...inputStyle, marginBottom: 12, fontSize: 22, textAlign: 'center', fontFamily: M, letterSpacing: '0.25em' }}
+              type="text"
+              inputMode="numeric"
+              value={code}
+              onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="000000"
+              autoFocus
+              maxLength={6}
+              required
+            />
+            <button
+              type="submit"
+              disabled={verifying || code.length < 6}
+              style={{
+                width: '100%', padding: '11px 0', borderRadius: 8, border: 'none',
+                background: '#1D4ED8', color: '#fff', fontSize: 14, fontWeight: 600,
+                cursor: verifying ? 'wait' : 'pointer', fontFamily: F,
+                opacity: verifying || code.length < 6 ? 0.6 : 1,
+              }}
+            >
+              {verifying ? 'Verifying…' : 'Verify code'}
+            </button>
+          </form>
+          {authError && (
+            <p style={{ margin: '14px 0 0', fontSize: 13, color: '#EF4444', lineHeight: 1.5 }}>{authError}</p>
+          )}
+          <div style={{ marginTop: 16, display: 'flex', gap: 16, justifyContent: 'center', fontSize: 13 }}>
+            <button
+              onClick={e => { setCode(''); setAuthError(null); handleSendLink(e); }}
+              style={{ background: 'none', border: 'none', color: C.ac, cursor: 'pointer', fontFamily: F, textDecoration: 'underline', padding: 0 }}
+            >
+              Resend code
+            </button>
+            <button
+              onClick={() => { setView('form'); setCode(''); setAuthError(null); }}
+              style={{ background: 'none', border: 'none', color: C.tD, cursor: 'pointer', fontFamily: F, textDecoration: 'underline', padding: 0 }}
+            >
+              Use a different email
+            </button>
+          </div>
         </div>
       </PageShell>
     );
@@ -439,7 +486,7 @@ export default function DashboardPage() {
         <h1 style={{ margin: '0 0 8px', fontSize: 24, fontWeight: 700, color: C.t, fontFamily: F }}>Provider Dashboard</h1>
         <p style={{ margin: '0 0 28px', fontSize: 14, color: C.tM, lineHeight: 1.65 }}>
           Enter your provider email to access your dashboard.<br />
-          We'll send you a sign-in link — no password needed.
+          We'll send you a 6-digit code — no password needed.
         </p>
         <form onSubmit={handleSendLink}>
           <input
@@ -461,11 +508,11 @@ export default function DashboardPage() {
               opacity: sending || !email ? 0.6 : 1,
             }}
           >
-            {sending ? 'Sending…' : 'Send sign-in link'}
+            {sending ? 'Sending…' : 'Send code'}
           </button>
         </form>
         <p style={{ margin: '10px 0 0', fontSize: 12, color: C.tD, lineHeight: 1.6 }}>
-          Check your spam folder if the email doesn't arrive. Add noreply@payapi.market to your contacts to ensure delivery.
+          Check your spam folder if the code doesn't arrive. Add noreply@payapi.market to your contacts to ensure delivery.
         </p>
         {authError && (
           <p style={{ margin: '14px 0 0', fontSize: 13, color: '#EF4444', lineHeight: 1.5 }}>{authError}</p>
