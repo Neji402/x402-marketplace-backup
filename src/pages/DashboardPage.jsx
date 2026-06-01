@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import PageShell from '../components/PageShell';
 import SEOHead from '../components/SEOHead';
 import { C, F, M } from '../theme';
-import { updateListing, updateProvider } from '../lib/store';
+
 
 const ADMIN_EMAIL = 'chetparker@outlook.com';
 const ADMIN_PASSWORD = 'payapi2026admin';
@@ -18,69 +18,13 @@ const inputStyle = {
   fontFamily: F, boxSizing: 'border-box',
 };
 
-function EditModal({ listing, provider, onSave, onClose }) {
-  const [desc, setDesc] = useState(listing.description || '');
-  const [email, setEmail] = useState(provider.email || '');
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(null);
-
-  async function handleSave(e) {
-    e.preventDefault();
-    setSaving(true);
-    setError(null);
-    const [updatedListing, updatedProvider] = await Promise.all([
-      updateListing(listing.id, { description: desc }),
-      updateProvider(provider.id, { email }),
-    ]);
-    if (!updatedListing || !updatedProvider) {
-      setError('Save failed. Please try again.');
-      setSaving(false);
-      return;
-    }
-    onSave({ updatedListing, updatedProvider });
-  }
-
-  return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: 24 }}>
-      <div style={{ background: C.bg2, border: `1px solid ${C.bd}`, borderRadius: 14, padding: 28, width: '100%', maxWidth: 500 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: C.t, fontFamily: F }}>Edit listing</h2>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: C.tD, fontSize: 22, cursor: 'pointer', lineHeight: 1, padding: '0 4px' }}>×</button>
-        </div>
-        <form onSubmit={handleSave}>
-          <label style={{ display: 'block', fontSize: 11, color: C.tD, textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, marginBottom: 6 }}>Description</label>
-          <textarea value={desc} onChange={e => setDesc(e.target.value)} rows={4}
-            style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.6, marginBottom: 16 }} />
-          <label style={{ display: 'block', fontSize: 11, color: C.tD, textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, marginBottom: 6 }}>Contact email</label>
-          <input type="email" value={email} onChange={e => setEmail(e.target.value)}
-            style={{ ...inputStyle, marginBottom: 20 }} />
-          {error && <p style={{ margin: '0 0 12px', fontSize: 13, color: '#EF4444' }}>{error}</p>}
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <button type="button" onClick={onClose} style={{ padding: '9px 18px', borderRadius: 8, border: `1px solid ${C.bd}`, background: 'transparent', color: C.tM, fontSize: 13, cursor: 'pointer', fontFamily: F }}>Cancel</button>
-            <button type="submit" disabled={saving} style={{ padding: '9px 18px', borderRadius: 8, border: 'none', background: '#1D4ED8', color: '#fff', fontSize: 13, fontWeight: 600, cursor: saving ? 'wait' : 'pointer', fontFamily: F, opacity: saving ? 0.6 : 1 }}>
-              {saving ? 'Saving…' : 'Save changes'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
 const GOLD = '#F59E0B';
 
 function Dashboard({ provider: initProv, listings: initListings, onLogout, upgraded }) {
-  const [provider, setProvider] = useState(initProv);
-  const [listings, setListings] = useState(initListings);
-  const [editTarget, setEditTarget] = useState(null);
+  const [provider] = useState(initProv);
+  const [listings] = useState(initListings);
   const [upgrading, setUpgrading] = useState(false);
   const [upgradeError, setUpgradeError] = useState(null);
-
-  function handleEditSave({ updatedListing, updatedProvider }) {
-    setListings(prev => prev.map(l => l.id === updatedListing.id ? updatedListing : l));
-    setProvider(updatedProvider);
-    setEditTarget(null);
-  }
 
   async function handleUpgrade() {
     setUpgrading(true);
@@ -190,26 +134,18 @@ function Dashboard({ provider: initProv, listings: initListings, onLogout, upgra
                   </div>
                 )}
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16, gap: 12 }}>
-                  <div>
-                    <div style={{ fontSize: 16, fontWeight: 700, color: C.t, marginBottom: 8 }}>{l.name}</div>
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 9px', borderRadius: 100, fontSize: 11, fontWeight: 600, color: sc, background: `${sc}18`, fontFamily: M }}>
-                        <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'currentColor' }} />
-                        {l.status.replace('_', ' ')}
-                      </span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 9px', borderRadius: 100, fontSize: 11, fontWeight: 600, color: hc, background: `${hc}18`, fontFamily: M }}>
-                        <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'currentColor' }} />
-                        {l.health_status || 'unknown'}
-                      </span>
-                    </div>
+                <div style={{ marginBottom: 16 }}>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: C.t, marginBottom: 8 }}>{l.name}</div>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 9px', borderRadius: 100, fontSize: 11, fontWeight: 600, color: sc, background: `${sc}18`, fontFamily: M }}>
+                      <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'currentColor' }} />
+                      {l.status.replace('_', ' ')}
+                    </span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 9px', borderRadius: 100, fontSize: 11, fontWeight: 600, color: hc, background: `${hc}18`, fontFamily: M }}>
+                      <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'currentColor' }} />
+                      {l.health_status || 'unknown'}
+                    </span>
                   </div>
-                  <button
-                    onClick={() => setEditTarget(l)}
-                    style={{ padding: '7px 14px', borderRadius: 8, border: `1px solid ${C.bd}`, background: 'transparent', color: C.tM, fontSize: 12, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}
-                  >
-                    Edit
-                  </button>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10, marginBottom: 16 }}>
@@ -236,14 +172,6 @@ function Dashboard({ provider: initProv, listings: initListings, onLogout, upgra
         </div>
       )}
 
-      {editTarget && (
-        <EditModal
-          listing={editTarget}
-          provider={provider}
-          onSave={handleEditSave}
-          onClose={() => setEditTarget(null)}
-        />
-      )}
     </div>
   );
 }
