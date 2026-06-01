@@ -1,246 +1,359 @@
-import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import PageShell from '../components/PageShell';
 import SEOHead from '../components/SEOHead';
 import { C, F, M } from '../theme';
-import {
-  getSession, clearSession,
-  getProviderById, getListingsByProvider, updateListing,
-} from '../lib/store';
+import { supabase } from '../lib/supabase';
+import { getProviderByEmail, getListingsByProvider, updateListing, updateProvider } from '../lib/store';
 
-const STATUS_COLORS = {
-  pending_review: '#F59E0B',
-  live: '#10B981',
-  rejected: '#EF4444',
-  paused: C.tD,
+const STATUS_COLOR = { live: '#10B981', pending_review: '#F59E0B', paused: '#6B7280', rejected: '#EF4444' };
+const HEALTH_COLOR = { healthy: '#10B981', degraded: '#F59E0B', down: '#EF4444', unknown: '#6B7280' };
+
+const inputStyle = {
+  width: '100%', background: C.sf, border: `1px solid ${C.bd}`, borderRadius: 8,
+  padding: '10px 14px', color: C.t, fontSize: 14, outline: 'none',
+  fontFamily: F, boxSizing: 'border-box',
 };
 
-function StatCard({ value, label }) {
+function EditModal({ listing, provider, onSave, onClose }) {
+  const [desc, setDesc] = useState(listing.description || '');
+  const [email, setEmail] = useState(provider.email || '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function handleSave(e) {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    const [updatedListing, updatedProvider] = await Promise.all([
+      updateListing(listing.id, { description: desc }),
+      updateProvider(provider.id, { email }),
+    ]);
+    if (!updatedListing || !updatedProvider) {
+      setError('Save failed. Please try again.');
+      setSaving(false);
+      return;
+    }
+    onSave({ updatedListing, updatedProvider });
+  }
+
   return (
-    <div style={{ background: C.sf, border: `1px solid ${C.bd}`, borderRadius: 10, padding: '18px 16px', textAlign: 'center' }}>
-      <div style={{ fontSize: 22, fontWeight: 700, color: C.t, fontFamily: F }}>{value}</div>
-      <div style={{ fontSize: 11, color: C.tD, marginTop: 4 }}>{label}</div>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: 24 }}>
+      <div style={{ background: C.bg2, border: `1px solid ${C.bd}`, borderRadius: 14, padding: 28, width: '100%', maxWidth: 500 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: C.t, fontFamily: F }}>Edit listing</h2>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', color: C.tD, fontSize: 22, cursor: 'pointer', lineHeight: 1, padding: '0 4px' }}>×</button>
+        </div>
+        <form onSubmit={handleSave}>
+          <label style={{ display: 'block', fontSize: 11, color: C.tD, textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, marginBottom: 6 }}>Description</label>
+          <textarea value={desc} onChange={e => setDesc(e.target.value)} rows={4}
+            style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.6, marginBottom: 16 }} />
+          <label style={{ display: 'block', fontSize: 11, color: C.tD, textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, marginBottom: 6 }}>Contact email</label>
+          <input type="email" value={email} onChange={e => setEmail(e.target.value)}
+            style={{ ...inputStyle, marginBottom: 20 }} />
+          {error && <p style={{ margin: '0 0 12px', fontSize: 13, color: '#EF4444' }}>{error}</p>}
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+            <button type="button" onClick={onClose} style={{ padding: '9px 18px', borderRadius: 8, border: `1px solid ${C.bd}`, background: 'transparent', color: C.tM, fontSize: 13, cursor: 'pointer', fontFamily: F }}>Cancel</button>
+            <button type="submit" disabled={saving} style={{ padding: '9px 18px', borderRadius: 8, border: 'none', background: '#1D4ED8', color: '#fff', fontSize: 13, fontWeight: 600, cursor: saving ? 'wait' : 'pointer', fontFamily: F, opacity: saving ? 0.6 : 1 }}>
+              {saving ? 'Saving…' : 'Save changes'}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }
 
-function Dashboard({ provider, onLogout, stripeStatus }) {
-  const [listings, setListings] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [upgrading, setUpgrading] = useState(false);
+function Dashboard({ provider: initProv, listings: initListings, onLogout }) {
+  const [provider, setProvider] = useState(initProv);
+  const [listings, setListings] = useState(initListings);
+  const [editTarget, setEditTarget] = useState(null);
 
-  useEffect(() => {
-    getListingsByProvider(provider.id).then(data => { setListings(data); setLoading(false); });
-  }, [provider.id]);
-
-  async function togglePause(listing) {
-    const newStatus = listing.status === 'paused' ? 'live' : 'paused';
-    await updateListing(listing.id, { status: newStatus });
-    const refreshed = await getListingsByProvider(provider.id);
-    setListings(refreshed);
+  function handleEditSave({ updatedListing, updatedProvider }) {
+    setListings(prev => prev.map(l => l.id === updatedListing.id ? updatedListing : l));
+    setProvider(updatedProvider);
+    setEditTarget(null);
   }
-
-  async function handleUpgrade() {
-    setUpgrading(true);
-    try {
-      const r = await fetch('/api/stripe-checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: provider.email, provider_id: provider.id }),
-      });
-      const data = await r.json();
-      if (data?.url) {
-        window.location.href = data.url;
-      } else {
-        console.error('[upgrade] no checkout url:', data);
-        setUpgrading(false);
-      }
-    } catch (err) {
-      console.error('[upgrade] error:', err);
-      setUpgrading(false);
-    }
-  }
-
-  const liveCount = listings.filter(l => l.status === 'live').length;
 
   return (
-    <div style={{ maxWidth: 760, margin: '0 auto', padding: '48px 32px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 }}>
+    <div style={{ maxWidth: 800, margin: '0 auto', padding: '48px 32px 80px' }}>
+
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 36 }}>
         <div>
-          <h1 style={{ margin: '0 0 4px', fontSize: 24, fontWeight: 700, color: C.t, fontFamily: F }}>Dashboard</h1>
-          <p style={{ margin: 0, fontSize: 13, color: C.tD }}>{provider.email} · {provider.tier} tier</p>
+          <h1 style={{ margin: '0 0 4px', fontSize: 26, fontWeight: 800, color: C.t, fontFamily: F }}>Provider Dashboard</h1>
+          <p style={{ margin: 0, fontSize: 13, color: C.tD }}>{provider.email}</p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <Link to="/list" style={{
-            padding: '8px 16px', borderRadius: 8, border: `1px solid ${C.bd}`,
-            background: 'transparent', color: C.tM, fontSize: 13, textDecoration: 'none', fontFamily: F,
-          }}>+ Add API</Link>
-          <button onClick={onLogout} style={{
-            padding: '8px 16px', borderRadius: 8, border: `1px solid ${C.bd}`,
-            background: 'transparent', color: C.tD, fontSize: 13, cursor: 'pointer', fontFamily: F,
-          }}>Sign out</button>
+          <Link to="/list" style={{ padding: '8px 16px', borderRadius: 8, border: `1px solid ${C.bd}`, background: 'transparent', color: C.tM, fontSize: 13, textDecoration: 'none', fontFamily: F }}>
+            + Add API
+          </Link>
+          <button onClick={onLogout} style={{ padding: '8px 16px', borderRadius: 8, border: `1px solid ${C.bd}`, background: 'transparent', color: C.tD, fontSize: 13, cursor: 'pointer', fontFamily: F }}>
+            Sign out
+          </button>
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 32 }}>
-        <StatCard value="$0" label="Total revenue (USDC)" />
-        <StatCard value="-" label="30d requests" />
-        <StatCard value="-" label="Uptime" />
-        <StatCard value={liveCount} label="Live APIs" />
+      {/* Provider info strip */}
+      <div style={{ background: C.sf, border: `1px solid ${C.bd}`, borderRadius: 10, padding: '14px 20px', marginBottom: 28, display: 'flex', gap: 32, flexWrap: 'wrap' }}>
+        <div>
+          <div style={{ fontSize: 10, color: C.tD, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 3 }}>Name</div>
+          <div style={{ fontSize: 13, color: C.t }}>{provider.name || '—'}</div>
+        </div>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ fontSize: 10, color: C.tD, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 3 }}>Wallet address</div>
+          <code style={{ fontSize: 12, color: C.tM, fontFamily: M, wordBreak: 'break-all' }}>{provider.wallet_address || '—'}</code>
+        </div>
+        <div>
+          <div style={{ fontSize: 10, color: C.tD, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 3 }}>Tier</div>
+          <div style={{ fontSize: 13, color: C.t }}>{provider.tier || 'free'}</div>
+        </div>
       </div>
 
-      {stripeStatus === 'success' && (
-        <div style={{
-          background: '#10B98115', border: '1px solid #10B981', borderRadius: 10,
-          padding: '14px 18px', marginBottom: 16, fontSize: 13, color: '#10B981',
-        }}>Payment received. Featured tier is now active. It may take a few seconds for the badge to appear.</div>
-      )}
-      {stripeStatus === 'cancelled' && (
-        <div style={{
-          background: '#F59E0B15', border: '1px solid #F59E0B', borderRadius: 10,
-          padding: '14px 18px', marginBottom: 16, fontSize: 13, color: '#F59E0B',
-        }}>Checkout cancelled. You can try upgrading again any time.</div>
-      )}
+      {/* Listings */}
+      <h2 style={{ margin: '0 0 14px', fontSize: 17, fontWeight: 700, color: C.t, fontFamily: F }}>Your APIs</h2>
 
-      {provider.tier === 'free' && (
-        <div style={{
-          background: C.sf, border: `1px solid ${C.bd}`, borderRadius: 10,
-          padding: '18px 22px', marginBottom: 32, display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-        }}>
-          <div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: C.t }}>Go Featured</div>
-            <div style={{ fontSize: 13, color: C.tM, marginTop: 2 }}>$49/mo. Priority placement, reduced 2.5% fee.</div>
-          </div>
-          <button onClick={handleUpgrade} disabled={upgrading} style={{
-            padding: '8px 18px', borderRadius: 8, border: 'none',
-            background: '#1D4ED8', color: '#FFFFFF', fontSize: 13, fontWeight: 500,
-            cursor: upgrading ? 'wait' : 'pointer', fontFamily: F, opacity: upgrading ? 0.6 : 1,
-          }}>{upgrading ? 'Loading...' : 'Go Featured'}</button>
-        </div>
-      )}
-
-      <h2 style={{ margin: '0 0 14px', fontSize: 18, fontWeight: 600, color: C.t, fontFamily: F }}>My APIs</h2>
-      {loading ? (
-        <p style={{ color: C.tD }}>Loading...</p>
-      ) : listings.length === 0 ? (
+      {listings.length === 0 ? (
         <div style={{ background: C.sf, border: `1px solid ${C.bd}`, borderRadius: 10, padding: 32, textAlign: 'center' }}>
           <p style={{ margin: '0 0 12px', fontSize: 14, color: C.tM }}>No APIs listed yet.</p>
-          <Link to="/list" style={{ color: '#3B82F6', fontSize: 14 }}>List your first API →</Link>
+          <Link to="/list" style={{ color: C.ac, fontSize: 14 }}>List your first API →</Link>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {listings.map(l => (
-            <div key={l.id} style={{ background: C.sf, border: `1px solid ${C.bd}`, borderRadius: 10, padding: '16px 20px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: C.t }}>{l.name}</div>
-                  <div style={{ fontSize: 12, color: C.tD, marginTop: 2 }}>{l.category} · {l.endpoints_count} endpoints · ${l.price_min}–${l.price_max}/req</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {listings.map(l => {
+            const sc = STATUS_COLOR[l.status] || C.tD;
+            const hc = HEALTH_COLOR[l.health_status || 'unknown'];
+            return (
+              <div key={l.id} style={{ background: C.sf, border: `1px solid ${C.bd}`, borderRadius: 12, padding: '20px 22px' }}>
+
+                {l.status === 'pending_review' && (
+                  <div style={{ background: 'rgba(245,158,11,0.10)', border: '1px solid rgba(245,158,11,0.30)', borderRadius: 8, padding: '10px 14px', marginBottom: 16, fontSize: 13, color: '#F59E0B', lineHeight: 1.5 }}>
+                    Your listing is pending review. We'll notify you at <strong>{provider.email}</strong> once it's approved.
+                  </div>
+                )}
+
+                {/* Name + badges + edit button */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16, gap: 12 }}>
+                  <div>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: C.t, marginBottom: 8 }}>{l.name}</div>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 9px', borderRadius: 100, fontSize: 11, fontWeight: 600, color: sc, background: `${sc}18`, fontFamily: M }}>
+                        <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'currentColor' }} />
+                        {l.status.replace('_', ' ')}
+                      </span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 9px', borderRadius: 100, fontSize: 11, fontWeight: 600, color: hc, background: `${hc}18`, fontFamily: M }}>
+                        <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'currentColor' }} />
+                        {l.health_status || 'unknown'}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setEditTarget(l)}
+                    style={{ padding: '7px 14px', borderRadius: 8, border: `1px solid ${C.bd}`, background: 'transparent', color: C.tM, fontSize: 12, cursor: 'pointer', fontFamily: F, flexShrink: 0 }}
+                  >
+                    Edit
+                  </button>
                 </div>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <span style={{
-                    padding: '3px 10px', borderRadius: 100, fontSize: 11, fontWeight: 600,
-                    color: STATUS_COLORS[l.status] || C.tD,
-                    background: `${STATUS_COLORS[l.status] || C.tD}15`,
-                  }}>{l.status.replace('_', ' ')}</span>
-                  {(l.status === 'live' || l.status === 'paused') && (
-                    <button onClick={() => togglePause(l)} style={{
-                      padding: '4px 12px', borderRadius: 6, border: `1px solid ${C.bd}`,
-                      background: 'transparent', color: C.tD, fontSize: 11, cursor: 'pointer', fontFamily: F,
-                    }}>{l.status === 'paused' ? 'Unpause' : 'Pause'}</button>
-                  )}
+
+                {/* Stats grid */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10, marginBottom: 16 }}>
+                  {[
+                    ['Uptime', `${l.uptime_percentage ?? '—'}%`],
+                    ['Total requests', (l.total_requests ?? 0).toLocaleString()],
+                    ['Revenue (USDC)', `$${(l.total_revenue ?? 0).toFixed(2)}`],
+                    ['Price / req', l.price_min != null ? `$${l.price_min}` : '—'],
+                  ].map(([label, val]) => (
+                    <div key={label} style={{ background: C.bg2, borderRadius: 8, padding: '10px 12px' }}>
+                      <div style={{ fontSize: 10, color: C.tD, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 3 }}>{label}</div>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: C.t, fontFamily: M }}>{val}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Base URL */}
+                <div>
+                  <div style={{ fontSize: 10, color: C.tD, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>Base URL</div>
+                  <code style={{ fontSize: 12, color: C.ac, fontFamily: M, wordBreak: 'break-all' }}>{l.base_url || '—'}</code>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
+      )}
+
+      {editTarget && (
+        <EditModal
+          listing={editTarget}
+          provider={provider}
+          onSave={handleEditSave}
+          onClose={() => setEditTarget(null)}
+        />
       )}
     </div>
   );
 }
 
 export default function DashboardPage() {
-  const navigate = useNavigate();
+  const [view, setView] = useState('init'); // 'init' | 'form' | 'sent' | 'dashboard'
+  const [email, setEmail] = useState('');
+  const [sending, setSending] = useState(false);
+  const [authError, setAuthError] = useState(null);
   const [provider, setProvider] = useState(null);
-  const [checking, setChecking] = useState(true);
-  const [stripeStatus, setStripeStatus] = useState(null);
+  const [listings, setListings] = useState([]);
+  const loadingRef = useRef(false);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function init() {
-      const id = getSession();
-      if (!id) {
-        navigate('/login', { replace: true });
-        return;
-      }
-
-      const prov = await getProviderById(id);
-      if (cancelled) return;
-
+  async function loadProviderData(userEmail) {
+    if (loadingRef.current) return;
+    loadingRef.current = true;
+    try {
+      const prov = await getProviderByEmail(userEmail);
       if (!prov) {
-        // Stored id doesn't resolve — stale localStorage. Clear and bounce.
-        clearSession();
-        navigate('/login', { replace: true });
+        if (supabase) await supabase.auth.signOut();
+        setAuthError('No provider account found for that email. Please list your API first.');
+        setView('form');
         return;
       }
-
+      const provListings = await getListingsByProvider(prov.id);
       setProvider(prov);
-      setChecking(false);
-
-      // Pull the Stripe redirect flag and clean it from the URL bar.
-      const params = new URLSearchParams(window.location.search);
-      const flag = params.get('stripe');
-      if (flag === 'success' || flag === 'cancelled') {
-        setStripeStatus(flag);
-        window.history.replaceState({}, '', window.location.pathname);
-      }
-
-      // After Stripe success, the webhook may not have updated providers.tier
-      // yet — there's a race between the browser redirect and Stripe's
-      // server-to-server delivery. Poll a few times until we see 'featured'.
-      if (flag === 'success' && prov.tier !== 'featured') {
-        for (let i = 0; i < 6; i++) {
-          await new Promise(r => setTimeout(r, 1500));
-          if (cancelled) return;
-          const fresh = await getProviderById(id);
-          if (fresh?.tier === 'featured') {
-            setProvider(fresh);
-            return;
-          }
-          // Even if tier isn't flipped yet, refresh the object so any other
-          // fields the webhook touched (e.g. stripe_customer_id) come through.
-          if (fresh) setProvider(fresh);
-        }
-      }
+      setListings(provListings);
+      setView('dashboard');
+    } finally {
+      loadingRef.current = false;
     }
-
-    init();
-    return () => { cancelled = true; };
-  }, [navigate]);
-
-  function handleLogout() {
-    clearSession();
-    setProvider(null);
-    navigate('/login', { replace: true });
   }
 
-  if (checking) {
+  useEffect(() => {
+    if (!supabase) {
+      setView('form');
+      return;
+    }
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (session?.user?.email) {
+        await loadProviderData(session.user.email);
+      } else if (event === 'SIGNED_OUT') {
+        setProvider(null);
+        setListings([]);
+        setView('form');
+      } else if (!session) {
+        setView('form');
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  async function handleSendLink(e) {
+    e.preventDefault();
+    if (!supabase) { setAuthError('Auth not configured.'); return; }
+    setSending(true);
+    setAuthError(null);
+
+    const prov = await getProviderByEmail(email.trim().toLowerCase());
+    if (!prov) {
+      setSending(false);
+      setAuthError('No provider account found for that email. Have you listed an API yet?');
+      return;
+    }
+
+    const { error } = await supabase.auth.signInWithOtp({
+      email: email.trim().toLowerCase(),
+      options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/dashboard` },
+    });
+    setSending(false);
+    if (error) {
+      setAuthError(error.message || 'Failed to send link. Please try again.');
+    } else {
+      setView('sent');
+    }
+  }
+
+  async function handleLogout() {
+    if (supabase) await supabase.auth.signOut();
+    setProvider(null);
+    setListings([]);
+    setView('form');
+  }
+
+  if (view === 'init') {
     return (
       <PageShell>
-        <div style={{ padding: 80, textAlign: 'center', color: C.tD }}>Loading...</div>
+        <div style={{ padding: 80, textAlign: 'center', color: C.tD, fontSize: 14 }}>Loading…</div>
       </PageShell>
     );
   }
 
-  if (!provider) {
-    // Safety net — useEffect should have already navigated away.
-    return null;
+  if (view === 'dashboard' && provider) {
+    return (
+      <PageShell>
+        <SEOHead title="Provider Dashboard | PayAPI Market" path="/dashboard" noindex />
+        <Dashboard provider={provider} listings={listings} onLogout={handleLogout} />
+      </PageShell>
+    );
+  }
+
+  if (view === 'sent') {
+    return (
+      <PageShell>
+        <SEOHead title="Check your email | PayAPI Market" path="/dashboard" noindex />
+        <div style={{ maxWidth: 420, margin: '0 auto', padding: '80px 32px', textAlign: 'center' }}>
+          <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'rgba(59,130,246,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', fontSize: 22 }}>✉</div>
+          <h1 style={{ margin: '0 0 10px', fontSize: 22, fontWeight: 700, color: C.t, fontFamily: F }}>Check your email</h1>
+          <p style={{ margin: '0 0 24px', fontSize: 14, color: C.tM, lineHeight: 1.7 }}>
+            We sent a sign-in link to <strong style={{ color: C.t }}>{email}</strong>.
+            Click it to open your dashboard — the link expires in 1 hour.
+          </p>
+          <button
+            onClick={() => { setView('form'); setAuthError(null); }}
+            style={{ background: 'none', border: 'none', color: C.ac, fontSize: 13, cursor: 'pointer', fontFamily: F, textDecoration: 'underline' }}
+          >
+            Use a different email
+          </button>
+        </div>
+      </PageShell>
+    );
   }
 
   return (
     <PageShell>
       <SEOHead title="Provider Dashboard | PayAPI Market" path="/dashboard" noindex />
-      <Dashboard provider={provider} onLogout={handleLogout} stripeStatus={stripeStatus} />
+      <div style={{ maxWidth: 420, margin: '0 auto', padding: '80px 32px', textAlign: 'center' }}>
+        <h1 style={{ margin: '0 0 8px', fontSize: 24, fontWeight: 700, color: C.t, fontFamily: F }}>Provider Dashboard</h1>
+        <p style={{ margin: '0 0 28px', fontSize: 14, color: C.tM, lineHeight: 1.65 }}>
+          Enter your provider email to access your dashboard.<br />
+          We'll send you a sign-in link — no password needed.
+        </p>
+        <form onSubmit={handleSendLink}>
+          <input
+            style={{ ...inputStyle, marginBottom: 12 }}
+            type="email"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            placeholder="you@company.com"
+            autoFocus
+            required
+          />
+          <button
+            type="submit"
+            disabled={sending || !email}
+            style={{
+              width: '100%', padding: '11px 0', borderRadius: 8, border: 'none',
+              background: '#1D4ED8', color: '#fff', fontSize: 14, fontWeight: 600,
+              cursor: sending ? 'wait' : 'pointer', fontFamily: F,
+              opacity: sending || !email ? 0.6 : 1,
+            }}
+          >
+            {sending ? 'Sending…' : 'Send sign-in link'}
+          </button>
+        </form>
+        {authError && (
+          <p style={{ margin: '14px 0 0', fontSize: 13, color: '#EF4444', lineHeight: 1.5 }}>{authError}</p>
+        )}
+        <p style={{ marginTop: 24, fontSize: 13, color: C.tD }}>
+          Don't have an account?{' '}
+          <Link to="/list" style={{ color: C.ac }}>List your API →</Link>
+        </p>
+      </div>
     </PageShell>
   );
 }

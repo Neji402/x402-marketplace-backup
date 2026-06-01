@@ -39,7 +39,7 @@ function Header() {
             </Link>
           ))}
           <Link
-            to="/login"
+            to="/dashboard"
             style={{
               marginLeft: 6,
               padding: '8px 16px',
@@ -70,7 +70,7 @@ function Footer() {
         </div>
         <div>
           <div style={{ fontSize: 11, color: C.tD, textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, marginBottom: 8 }}>Product</div>
-          {[['/', 'Marketplace'], ['/calculator', 'Revenue Calculator'], ['/pricing', 'Pricing'], ['/login', 'Log in']].map(([to, l]) => (
+          {[['/', 'Marketplace'], ['/calculator', 'Revenue Calculator'], ['/pricing', 'Pricing'], ['/dashboard', 'Log in']].map(([to, l]) => (
             <Link key={to} to={to} style={{ display: 'block', fontSize: 13, color: C.tM, textDecoration: 'none', padding: '3px 0' }}>{l}</Link>
           ))}
         </div>
