@@ -79,7 +79,10 @@ export default function ApiDetailPage() {
 
   useEffect(() => {
     // Check seed (hardcoded) APIs first — they're not in Supabase
+    console.log('[ApiDetailPage] slug from URL:', slug);
+    console.log('[ApiDetailPage] seed slugs:', SEED_APIS.map(a => slugify(a.name)));
     const seed = SEED_APIS.find(a => slugify(a.name) === slug);
+    console.log('[ApiDetailPage] seed match:', seed ? seed.name : 'none');
     if (seed) {
       const parts = seed.pr.replace(/\$/g, '').split('–');
       setListing({
