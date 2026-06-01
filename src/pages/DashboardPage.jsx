@@ -397,6 +397,9 @@ export default function DashboardPage() {
             {sending ? 'Sending…' : 'Send sign-in link'}
           </button>
         </form>
+        <p style={{ margin: '10px 0 0', fontSize: 12, color: C.tD, lineHeight: 1.6 }}>
+          Check your spam folder if the email doesn't arrive. Add noreply@payapi.market to your contacts to ensure delivery.
+        </p>
         {authError && (
           <p style={{ margin: '14px 0 0', fontSize: 13, color: '#EF4444', lineHeight: 1.5 }}>{authError}</p>
         )}
