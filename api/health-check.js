@@ -40,34 +40,54 @@ export default async function handler(req, res) {
   if (!listings?.length) return res.status(200).json({ ok: true, checked: 0, message: 'No live listings' });
 
   const results = await Promise.allSettled(listings.map(async (listing) => {
-    const url = `${new URL(listing.base_url).origin}/health`;
+    const origin = new URL(listing.base_url).origin;
     let health_status = 'down';
     let statusCode = null;
     let latencyMs = null;
+    let url = `${origin}/health`;
 
-    try {
+    async function ping(target) {
       const controller = new AbortController();
       const tid = setTimeout(() => controller.abort(), 5000);
       const t0 = Date.now();
+      try {
+        const response = await fetch(target, {
+          signal: controller.signal,
+          headers: { 'User-Agent': 'PayAPI-HealthCheck/1.0' },
+        });
+        clearTimeout(tid);
+        return { status: response.status, latency: Date.now() - t0 };
+      } catch (err) {
+        clearTimeout(tid);
+        return { status: err.name === 'AbortError' ? 'timeout' : 'error', latency: Date.now() - t0 };
+      }
+    }
 
-      const response = await fetch(url, {
-        signal: controller.signal,
-        headers: { 'User-Agent': 'PayAPI-HealthCheck/1.0' },
-      });
-      clearTimeout(tid);
-      latencyMs = Date.now() - t0;
-      statusCode = response.status;
+    // Try /health first
+    const healthResult = await ping(`${origin}/health`);
+    statusCode = healthResult.status;
+    latencyMs  = healthResult.latency;
 
-      if (statusCode >= 200 && statusCode < 300) {
+    if (typeof statusCode === 'number' && statusCode >= 200 && statusCode < 300) {
+      health_status = 'healthy';
+    } else if (statusCode === 404) {
+      // /health not implemented — fall back to root URL
+      url = origin;
+      const rootResult = await ping(origin);
+      statusCode = rootResult.status;
+      latencyMs  = rootResult.latency;
+
+      if (typeof statusCode === 'number' && statusCode >= 200 && statusCode < 300) {
         health_status = 'healthy';
-      } else if (statusCode >= 400 && statusCode < 500) {
+      } else if (statusCode === 'timeout') {
         health_status = 'degraded';
       } else {
-        health_status = 'down';
+        health_status = typeof statusCode === 'number' && statusCode >= 500 ? 'down' : 'degraded';
       }
-    } catch (err) {
-      // AbortError = 5s timeout → degraded; anything else = no response → down
-      health_status = err.name === 'AbortError' ? 'degraded' : 'down';
+    } else if (statusCode === 'timeout') {
+      health_status = 'degraded';
+    } else {
+      health_status = typeof statusCode === 'number' && statusCode >= 500 ? 'down' : 'degraded';
     }
 
     // Decaying moving average: weights last check at 5%, history at 95%.
