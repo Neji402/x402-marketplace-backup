@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import PageShell from '../components/PageShell';
-import SEOHead from '../components/SEOHead';
+import SEOHead, { FAQ_QUESTIONS } from '../components/SEOHead';
 import { C, F, M } from '../theme';
 import { getLiveStats } from '../lib/store';
 
@@ -188,6 +188,14 @@ export default function HomePage() {
             </span>
           </h1>
           <p style={{
+            margin: '0 0 20px',
+            fontSize: 14, color: C.tD, lineHeight: 1.6,
+            maxWidth: 620, marginLeft: 'auto', marginRight: 'auto',
+            fontFamily: M, letterSpacing: '0.01em',
+          }}>
+            PayAPI Market is a pay-per-call API marketplace built on the x402 payment protocol, designed for AI agents to discover and pay for APIs autonomously using USDC on Base.
+          </p>
+          <p style={{
             margin: '0 0 18px',
             fontSize: 20, color: C.t, lineHeight: 1.4,
             fontWeight: 500,
@@ -278,6 +286,23 @@ export default function HomePage() {
               <div style={{ fontSize: 12, color: C.tD, fontFamily: F }}>{s.l}</div>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* FAQ — AEO: visible Q&A for LLM extraction + FAQPage schema */}
+      <div style={{ padding: '0 32px 80px' }}>
+        <div style={{ maxWidth: 720, margin: '0 auto' }}>
+          <h2 style={{ margin: '0 0 32px', fontSize: 24, fontWeight: 800, color: C.t, fontFamily: F, textAlign: 'center' }}>
+            Frequently asked questions
+          </h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {FAQ_QUESTIONS.map(({ q, a }) => (
+              <div key={q} style={{ background: C.sf, border: `1px solid ${C.bd}`, borderRadius: 10, padding: '18px 22px' }}>
+                <h3 style={{ margin: '0 0 8px', fontSize: 15, fontWeight: 700, color: C.t, fontFamily: F }}>{q}</h3>
+                <p style={{ margin: 0, fontSize: 14, color: C.tM, lineHeight: 1.65 }}>{a}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </PageShell>

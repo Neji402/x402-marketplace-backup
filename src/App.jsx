@@ -325,7 +325,7 @@ export default function App(){
   };
 
   return <div style={{minHeight:"100vh",background:C.bg,color:C.t,fontFamily:F,position:"relative",overflow:"hidden"}}>
-    <SEOHead page="home" />
+    <SEOHead page="marketplace" />
     <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
     <div style={{position:"absolute",inset:"0 0 auto 0",height:600,background:"radial-gradient(ellipse at 50% 0%, rgba(0,212,255,0.03) 0%, transparent 60%)",pointerEvents:"none"}}/>
 

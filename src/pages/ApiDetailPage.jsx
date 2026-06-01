@@ -134,6 +134,7 @@ export default function ApiDetailPage() {
     );
   }
 
+  const SITE_URL = 'https://payapi.market';
   const provider = listing.providers;
   const provSlug = provider ? slugify(provider.name) : null;
   const hs = listing.health_status || 'unknown';
@@ -144,12 +145,59 @@ export default function ApiDetailPage() {
       : `$${listing.price_min}–$${listing.price_max} USDC/request`)
     : null;
 
+  const pageUrl = `${SITE_URL}/api/${slug}`;
+  const metaTitle = `${listing.name} API | PayAPI Market`;
+  const metaDesc = listing.description
+    ? listing.description.slice(0, 155) + (listing.description.length > 155 ? '…' : '')
+    : `${listing.name} — pay-per-call API on PayAPI Market. ${priceRange || 'Pay per request in USDC via x402.'}`;
+
+  const breadcrumbItems = [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
+    { '@type': 'ListItem', position: 2, name: 'Marketplace', item: `${SITE_URL}/marketplace` },
+    ...(provSlug ? [{ '@type': 'ListItem', position: 3, name: provider.name, item: `${SITE_URL}/provider/${provSlug}` }] : []),
+    { '@type': 'ListItem', position: provSlug ? 4 : 3, name: listing.name, item: pageUrl },
+  ];
+
+  const schemaLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumbItems,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: listing.name,
+      description: listing.description || '',
+      url: pageUrl,
+      category: listing.category || 'Data',
+      brand: {
+        '@type': 'Brand',
+        name: provider?.name || 'PayAPI Market',
+      },
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'USD',
+        price: listing.price_min || '0.001',
+        priceSpecification: {
+          '@type': 'UnitPriceSpecification',
+          price: listing.price_min || '0.001',
+          priceCurrency: 'USD',
+          unitText: 'per API request',
+        },
+        availability: 'https://schema.org/InStock',
+        seller: { '@type': 'Organization', name: 'PayAPI Market', url: SITE_URL },
+      },
+    },
+  ];
+
   return (
     <PageShell>
       <SEOHead
-        title={`${listing.name} | PayAPI Market`}
-        description={listing.description || `${listing.name} — pay-per-call API on PayAPI Market`}
+        title={metaTitle}
+        description={metaDesc}
         path={`/api/${slug}`}
+        jsonLd={schemaLd}
       />
       <div style={{ maxWidth: 900, margin: '0 auto', padding: '56px 32px 80px' }}>
 

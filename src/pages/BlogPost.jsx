@@ -41,14 +41,23 @@ export default function BlogPost() {
   const url = `${SITE_URL}/blog/${slug}`;
   const articleJsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'Article',
+    '@type': 'BlogPosting',
     headline: post.title,
     description: post.description,
     datePublished: post.date,
     dateModified: post.updated || post.date,
-    author: { '@type': 'Person', name: post.author },
-    publisher: { '@type': 'Organization', name: 'PayAPI Market', logo: { '@type': 'ImageObject', url: `${SITE_URL}/favicon.svg` } },
-    mainEntityOfPage: url,
+    author: { '@type': 'Person', name: post.author, url: `${SITE_URL}/about` },
+    publisher: {
+      '@type': 'Organization',
+      name: 'PayAPI Market',
+      url: SITE_URL,
+      logo: { '@type': 'ImageObject', url: `${SITE_URL}/favicon.svg` },
+    },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+    url,
+    image: { '@type': 'ImageObject', url: `${SITE_URL}/og-image.png`, width: 1200, height: 630 },
+    inLanguage: 'en-GB',
+    isPartOf: { '@type': 'Blog', name: 'PayAPI Market Blog', url: `${SITE_URL}/blog` },
   };
 
   return (
@@ -57,7 +66,7 @@ export default function BlogPost() {
         title={`${post.title} | PayAPI Market`}
         description={post.description}
         path={`/blog/${slug}`}
-        type="Article"
+        type="BlogPosting"
         jsonLd={articleJsonLd}
       />
       <article style={{ maxWidth: 720, margin: '0 auto', padding: '60px 32px' }}>

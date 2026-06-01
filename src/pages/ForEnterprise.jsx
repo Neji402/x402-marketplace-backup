@@ -46,8 +46,8 @@ export default function ForEnterprise() {
   return (
     <PageShell>
       <SEOHead
-        title="Replace £15K/Year Data Subscriptions | PayAPI Market for Enterprise"
-        description="Your AI agents get the same data for fractions of a penny. No contracts. No procurement. No sales calls. 22 APIs, 162 endpoints, pay-per-request in USDC."
+        title="Enterprise Pay-Per-Request APIs | PayAPI Market"
+        description="22 APIs, 160+ endpoints. Your AI agents pay fractions of a penny per request in USDC. No contracts, no procurement, no annual commitments."
         path="/enterprises"
       />
       <div style={{ padding: '60px 32px' }}>

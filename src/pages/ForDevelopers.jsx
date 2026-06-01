@@ -4,8 +4,8 @@ export default function ForDevelopers() {
   return (
     <AudienceTemplate
       seo={{
-        title: 'Turn Your Expertise Into Passive Revenue | PayAPI Market for Developers',
-        description: 'You\'ve built APIs your whole career. Now wrap them once, list them on PayAPI Market, and earn USDC every time an AI agent calls them.',
+        title: 'Build APIs That Earn USDC | PayAPI Market',
+        description: "Wrap your APIs once, list on PayAPI Market, and earn USDC every time an AI agent calls them. No API keys, no billing complexity. Keep 97% of revenue.",
         path: '/developers',
       }}
       eyebrow="For Developers"

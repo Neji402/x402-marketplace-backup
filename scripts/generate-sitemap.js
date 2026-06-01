@@ -40,22 +40,39 @@ async function getProviderSlugs() {
 // interactive SPA routes blocked by robots.txt and shouldn't be in the sitemap.
 const STATIC_ROUTES = [
   { path: '/', priority: 1.0, changefreq: 'daily' },
-  { path: '/about', priority: 0.7, changefreq: 'monthly' },
+  { path: '/marketplace', priority: 0.9, changefreq: 'daily' },
   { path: '/pricing', priority: 0.9, changefreq: 'weekly' },
-  { path: '/calculator', priority: 0.9, changefreq: 'weekly' },
+  { path: '/about', priority: 0.7, changefreq: 'monthly' },
+  { path: '/calculator', priority: 0.8, changefreq: 'weekly' },
   { path: '/blog', priority: 0.8, changefreq: 'weekly' },
   { path: '/providers', priority: 0.9, changefreq: 'weekly' },
   { path: '/agents', priority: 0.9, changefreq: 'weekly' },
-  { path: '/developers', priority: 0.9, changefreq: 'weekly' },
-  { path: '/enterprises', priority: 0.9, changefreq: 'weekly' },
+  { path: '/developers', priority: 0.8, changefreq: 'weekly' },
+  { path: '/enterprises', priority: 0.8, changefreq: 'weekly' },
 ];
 
 const BLOG_POSTS = [
+  'the-week-payapi-started-telling-the-truth',
   'what-is-the-x402-protocol',
   'x402-vs-api-keys-vs-oauth',
   'how-to-list-your-api-in-10-minutes',
   'ai-agent-economics-2026',
   'payapi-market-vs-rapidapi',
+];
+
+// Hardcoded seed API slugs (Chet's 11 APIs — not in Supabase)
+const SEED_API_SLUGS = [
+  'uk-data-api',
+  'email-verification-api',
+  'company-enrichment-api',
+  'postcode-address-lookup-api',
+  'currency-crypto-api',
+  'screenshot-pdf-capture-api',
+  'dns-domain-intelligence-api',
+  'web-scraper-content-extractor-api',
+  'ip-geolocation-api',
+  'qr-code-api',
+  'uk-hmo-licence-api',
 ];
 
 function urlEntry({ path, priority, changefreq, lastmod = TODAY }) {
@@ -78,6 +95,11 @@ const entries = [
     path: `/blog/${slug}`,
     priority: 0.7,
     changefreq: 'monthly',
+  })),
+  ...SEED_API_SLUGS.map(slug => urlEntry({
+    path: `/api/${slug}`,
+    priority: 0.8,
+    changefreq: 'weekly',
   })),
   ...providerSlugs.map(slug => urlEntry({
     path: `/provider/${slug}`,

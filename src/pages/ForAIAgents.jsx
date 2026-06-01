@@ -4,8 +4,8 @@ export default function ForAIAgents() {
   return (
     <AudienceTemplate
       seo={{
-        title: 'Your Agents Need Data. We Have It. | PayAPI Market for AI Agents',
-        description: 'Connect your AI agent to PayAPI Market over MCP and instantly access dozens of paid APIs. No keys, no accounts. Just pay per request in USDC via x402.',
+        title: 'x402 APIs for AI Agents | PayAPI Market',
+        description: 'Connect your AI agent to PayAPI Market over MCP and access 100+ tools. Pay per request in USDC via x402. No accounts, no API keys, no subscriptions.',
         path: '/agents',
       }}
       eyebrow="For AI Agents"
