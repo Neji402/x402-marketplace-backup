@@ -89,10 +89,7 @@ const Card=({a,idx=0,onClick})=>{
     </div>
   </div>;
 
-  if(isProvider){
-    return <Link to={`/marketplace/${a.id}`} style={{textDecoration:"none",display:"block"}}>{inner}</Link>;
-  }
-  return <div onClick={()=>onClick(a)}>{inner}</div>;
+  return <Link to={`/api/${slugify(a.name)}`} style={{textDecoration:"none",display:"block"}}>{inner}</Link>;
 };
 
 const Detail=({a,onClose})=>{
@@ -284,7 +281,6 @@ export default function App(){
   const[q,sQ]=useState("");
   const[cat,sC]=useState("All");
   const[sort,sS]=useState("calls");
-  const[sel,sSel]=useState(null);
   const[reg,sR]=useState(false);
   const[pricing,sP]=useState(false);
 
@@ -388,7 +384,7 @@ export default function App(){
     </div>
 
     <div style={{maxWidth:1120,margin:"14px auto",padding:"0 32px 48px",display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(360px,1fr))",gap:16}}>
-      {f.map((a,i)=><Card key={a.id} a={a} idx={i} onClick={sSel}/>)}
+      {f.map((a,i)=><Card key={a.id} a={a} idx={i}/>)}
       {!f.length&&<div style={{gridColumn:"1/-1",textAlign:"center",padding:"60px 0"}}><p style={{fontSize:15,color:C.tD}}>No APIs found.</p><Link to="/list" style={{marginTop:10,display:"inline-block",padding:"10px 20px",borderRadius:10,border:`1px solid ${C.ac}`,color:C.ac,fontSize:13,textDecoration:"none"}}>List yours →</Link></div>}
     </div>
 
@@ -408,7 +404,6 @@ export default function App(){
       </div>
     </div>
 
-    {sel&&<Detail a={sel} onClose={()=>sSel(null)}/>}
     {reg&&<RegModal onClose={()=>sR(false)}/>}
     {pricing&&<Pricing onClose={()=>sP(false)} onSelect={()=>{}}/>}
   </div>;
