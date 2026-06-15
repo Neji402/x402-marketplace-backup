@@ -8,6 +8,16 @@ import { Resend } from 'resend';
 
 const ADMIN_EMAIL = 'chet@payapi.market';
 
+const ALLOWED_ORIGINS = new Set(['https://payapi.market', 'https://www.payapi.market']);
+
+function setCors(req, res) {
+  const origin = req.headers['origin'] || '';
+  if (ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
+}
+
 function getSupabase() {
   const url = process.env.VITE_SUPABASE_URL;
   const key = process.env.VITE_SUPABASE_ANON_KEY;
@@ -24,13 +34,14 @@ function validateProvider({ name, email, wallet_address }) {
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
-    res.setHeader('Access-Control-Allow-Origin', '*');
+    setCors(req, res);
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     return res.status(204).end();
   }
 
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  setCors(req, res);
 
   let body = req.body;
   if (typeof body === 'string') {

@@ -1,9 +1,19 @@
 // Stripe Checkout session for Featured tier ($49/mo).
 // POST /api/stripe-checkout { email, provider_id }
 
+const ALLOWED_ORIGINS = new Set(['https://payapi.market', 'https://www.payapi.market']);
+
+function setCors(req, res) {
+  const origin = req.headers['origin'] || '';
+  if (ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
-    res.setHeader('Access-Control-Allow-Origin', '*');
+    setCors(req, res);
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     return res.status(204).end();
@@ -12,6 +22,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
+  setCors(req, res);
 
   let body = req.body;
   if (typeof body === 'string') {
