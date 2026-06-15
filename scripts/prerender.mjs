@@ -49,9 +49,10 @@ const APIS = [
   { name: 'UK Air Quality API',                               endpoints: 1,  price: '$0.001',       desc: 'Current UK air quality from DEFRA UK-AIR by postcode, with pollutant readings from nearest monitoring stations' },
   { name: 'Text Metrics API',                                 endpoints: 5,  price: '$0.001',       desc: 'Deterministic text analysis for agents: word counts, readability scores, word frequency, style warnings, and aggregate reports' },
   { name: 'UK Waste Collection API',                          endpoints: 5,  price: '$0.001',       desc: 'UK council waste collection schedules by postcode, address, or UPRN across participating councils' },
+  { name: 'IRONCLAW BTC Node',                                endpoints: 24, price: '$0.001–0.010', desc: 'Bitcoin blockchain data from a real full node: fees, mempool, transactions, address portfolio, tx tracing, whale alerts, SEC insider trades, web scraping, AI summarization. x402 verified.' },
 ];
-const API_COUNT = APIS.length; // 22
-const ENDPOINT_TOTAL = APIS.reduce((s, a) => s + a.endpoints, 0); // 162
+const API_COUNT = APIS.length; // 23
+const ENDPOINT_TOTAL = APIS.reduce((s, a) => s + a.endpoints, 0); // 186
 
 // ---------------------------------------------------------------------------
 // Founder identity — single source of truth for author bio + Person schema.

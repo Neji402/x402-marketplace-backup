@@ -1,18 +1,25 @@
 // POST /api/get-provider { email }
-// Returns the provider row and their listings for the given email.
-// Uses SUPABASE_SERVICE_ROLE_KEY to bypass RLS.
+// Returns the provider row and their listings.
+// Requires: admin token (any email) OR provider token matching the requested email.
 
 import { createClient } from '@supabase/supabase-js';
+import { verifyAdminToken } from './_verify-admin.js';
+import { verifyProviderToken } from './_verify-provider.js';
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
     return res.status(204).end();
   }
 
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+  const admin = verifyAdminToken(req);
+  const provider = !admin ? verifyProviderToken(req) : null;
+
+  if (!admin && !provider) return res.status(401).json({ error: 'Unauthorized' });
 
   const url = process.env.VITE_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -26,24 +33,31 @@ export default async function handler(req, res) {
   const { email } = body || {};
   if (!email) return res.status(400).json({ error: 'email required' });
 
+  const requestedEmail = email.trim().toLowerCase();
+
+  // Provider token: can only fetch their own record.
+  if (provider && provider.email !== requestedEmail) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+
   const supabase = createClient(url, serviceKey);
 
-  const { data: provider, error: provErr } = await supabase
+  const { data: providerRow, error: provErr } = await supabase
     .from('providers')
     .select('*')
-    .eq('email', email.trim().toLowerCase())
+    .eq('email', requestedEmail)
     .maybeSingle();
 
   if (provErr) return res.status(500).json({ error: provErr.message });
-  if (!provider) return res.status(404).json({ error: 'No provider account found for this email' });
+  if (!providerRow) return res.status(404).json({ error: 'No provider account found for this email' });
 
   const { data: listings, error: listErr } = await supabase
     .from('api_listings')
     .select('*')
-    .eq('provider_id', provider.id)
+    .eq('provider_id', providerRow.id)
     .order('created_at', { ascending: false });
 
   if (listErr) return res.status(500).json({ error: listErr.message });
 
-  return res.status(200).json({ provider, listings: listings || [] });
+  return res.status(200).json({ provider: providerRow, listings: listings || [] });
 }

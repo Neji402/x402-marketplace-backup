@@ -5,9 +5,8 @@ import SEOHead from '../components/SEOHead';
 import { C, F, M } from '../theme';
 
 
-const ADMIN_EMAIL = 'chetparker@outlook.com';
-const ADMIN_PASSWORD = 'payapi2026admin';
 const SESSION_KEY = 'payapi_dashboard_session';
+const PROVIDER_TOKEN_KEY = 'payapi_provider_token';
 
 const STATUS_COLOR = { live: '#10B981', pending_review: '#F59E0B', paused: '#6B7280', rejected: '#EF4444' };
 const HEALTH_COLOR = { healthy: '#10B981', degraded: '#F59E0B', down: '#EF4444', unknown: '#6B7280' };
@@ -179,30 +178,35 @@ function Dashboard({ provider: initProv, listings: initListings, onLogout, upgra
 export default function DashboardPage() {
   const [view, setView] = useState('init'); // 'init' | 'form' | 'dashboard'
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [provider, setProvider] = useState(null);
   const [listings, setListings] = useState([]);
   const [upgraded, setUpgraded] = useState(false);
 
-  async function loadProviderData(emailToLoad) {
+  async function loadProviderData(emailToLoad, token) {
     setLoading(true);
     setError(null);
     try {
       const res = await fetch('/api/get-provider', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
         body: JSON.stringify({ email: emailToLoad }),
       });
       const data = await res.json();
       if (!res.ok) {
-        if (res.status === 404) {
+        sessionStorage.removeItem(SESSION_KEY);
+        sessionStorage.removeItem(PROVIDER_TOKEN_KEY);
+        if (res.status === 401 || res.status === 403) {
+          setError('Session expired. Please sign in again.');
+        } else if (res.status === 404) {
           setError('No provider account found for that email.');
         } else {
           setError(data.error || 'Failed to load dashboard. Please try again.');
         }
-        sessionStorage.removeItem(SESSION_KEY);
         setView('form');
         return;
       }
@@ -217,6 +221,7 @@ export default function DashboardPage() {
     } catch {
       setError('Network error. Please try again.');
       sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(PROVIDER_TOKEN_KEY);
       setView('form');
     } finally {
       setLoading(false);
@@ -224,11 +229,12 @@ export default function DashboardPage() {
   }
 
   useEffect(() => {
+    const token = sessionStorage.getItem(PROVIDER_TOKEN_KEY);
     const saved = sessionStorage.getItem(SESSION_KEY);
-    if (saved) {
+    if (token && saved) {
       try {
         const { email: savedEmail } = JSON.parse(saved);
-        if (savedEmail) { loadProviderData(savedEmail); return; }
+        if (savedEmail) { loadProviderData(savedEmail, token); return; }
       } catch {}
     }
     setView('form');
@@ -237,28 +243,40 @@ export default function DashboardPage() {
   async function handleLogin(e) {
     e.preventDefault();
     setError(null);
+    setLoading(true);
     const trimmedEmail = email.trim().toLowerCase();
-    if (trimmedEmail === ADMIN_EMAIL) {
-      if (password !== ADMIN_PASSWORD) {
-        setError('Incorrect password.');
+    try {
+      const res = await fetch('/api/provider-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: trimmedEmail }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'Failed to sign in. Please try again.');
+        setLoading(false);
         return;
       }
-    } else {
-      if (password.length > 0) {
-        setError("Providers don't need a password — leave it blank.");
+      if (!data.token) {
+        setError('No provider account found for that email.');
+        setLoading(false);
         return;
       }
+      sessionStorage.setItem(PROVIDER_TOKEN_KEY, data.token);
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ email: trimmedEmail }));
+      await loadProviderData(trimmedEmail, data.token);
+    } catch {
+      setError('Network error. Please try again.');
+      setLoading(false);
     }
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ email: trimmedEmail }));
-    await loadProviderData(trimmedEmail);
   }
 
   function handleLogout() {
     sessionStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(PROVIDER_TOKEN_KEY);
     setProvider(null);
     setListings([]);
     setEmail('');
-    setPassword('');
     setError(null);
     setView('form');
   }
@@ -290,7 +308,7 @@ export default function DashboardPage() {
         </p>
         <form onSubmit={handleLogin}>
           <input
-            style={{ ...inputStyle, marginBottom: 10 }}
+            style={{ ...inputStyle, marginBottom: 12 }}
             type="email"
             value={email}
             onChange={e => setEmail(e.target.value)}
@@ -298,14 +316,6 @@ export default function DashboardPage() {
             autoFocus
             required
           />
-          <input
-            style={{ ...inputStyle, marginBottom: 6 }}
-            type="password"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            placeholder="Password"
-          />
-          <p style={{ margin: '0 0 12px', fontSize: 12, color: C.tD, textAlign: 'left' }}>Providers: leave password blank</p>
           <button
             type="submit"
             disabled={loading || !email}

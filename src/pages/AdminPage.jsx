@@ -8,7 +8,7 @@ import {
 } from '../lib/store';
 import { notifyProviderApproved, notifyProviderRejected } from '../lib/notify';
 
-const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD || 'payapi2026';
+const ADMIN_TOKEN_KEY = 'payapi_admin_token';
 
 const STATUS_COLORS = {
   pending_review: '#F59E0B',
@@ -22,15 +22,30 @@ const STATUS_COLORS = {
 
 function PasswordGate({ onAuth }) {
   const [pw, setPw] = useState('');
-  const [err, setErr] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState(null);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    if (pw === ADMIN_PASSWORD) {
-      sessionStorage.setItem('payapi_admin', '1');
-      onAuth();
-    } else {
-      setErr(true);
+    setLoading(true);
+    setErr(null);
+    try {
+      const res = await fetch('/api/admin-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'chetparker@outlook.com', password: pw }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErr(data.error || 'Invalid password.');
+      } else {
+        sessionStorage.setItem(ADMIN_TOKEN_KEY, data.token);
+        onAuth(data.token);
+      }
+    } catch {
+      setErr('Network error. Please try again.');
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -39,7 +54,7 @@ function PasswordGate({ onAuth }) {
       <h1 style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 700, color: C.t, fontFamily: F }}>Admin</h1>
       <form onSubmit={handleSubmit}>
         <input
-          type="password" value={pw} onChange={e => { setPw(e.target.value); setErr(false); }}
+          type="password" value={pw} onChange={e => { setPw(e.target.value); setErr(null); }}
           placeholder="Password"
           style={{
             width: '100%', background: C.sf, border: `1px solid ${err ? '#EF4444' : C.bd}`,
@@ -47,13 +62,14 @@ function PasswordGate({ onAuth }) {
             fontFamily: F, boxSizing: 'border-box', marginBottom: 12,
           }}
         />
-        <button type="submit" style={{
+        <button type="submit" disabled={loading || !pw} style={{
           width: '100%', padding: '10px 0', borderRadius: 8, border: 'none',
           background: '#1D4ED8', color: '#FFFFFF', fontSize: 14, fontWeight: 500,
-          cursor: 'pointer', fontFamily: F,
-        }}>Sign in</button>
+          cursor: loading ? 'wait' : 'pointer', fontFamily: F,
+          opacity: loading || !pw ? 0.6 : 1,
+        }}>{loading ? 'Signing in…' : 'Sign in'}</button>
       </form>
-      {err && <p style={{ margin: '10px 0 0', fontSize: 13, color: '#EF4444' }}>Wrong password.</p>}
+      {err && <p style={{ margin: '10px 0 0', fontSize: 13, color: '#EF4444' }}>{err}</p>}
     </div>
   );
 }
@@ -198,7 +214,7 @@ function EmptyState({ message }) {
   );
 }
 
-function AdminPanel() {
+function AdminPanel({ token, onLogout }) {
   const [tab, setTab] = useState('pending');
   const [listings, setListings] = useState([]);
   const [providers, setProviders] = useState([]);
@@ -272,7 +288,10 @@ function AdminPanel() {
 
   return (
     <div style={{ maxWidth: 860, margin: '0 auto', padding: '48px 32px' }}>
-      <h1 style={{ margin: '0 0 6px', fontSize: 24, fontWeight: 700, color: C.t, fontFamily: F }}>Admin Panel</h1>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: C.t, fontFamily: F }}>Admin Panel</h1>
+        <button onClick={onLogout} style={{ padding: '6px 14px', borderRadius: 8, border: `1px solid ${C.bd}`, background: 'transparent', color: C.tD, fontSize: 12, cursor: 'pointer', fontFamily: F }}>Sign out</button>
+      </div>
       <p style={{ margin: '0 0 24px', fontSize: 13, color: C.tD }}>
         {providers.length} providers · {listings.length} listings · {pending.length} pending · {live.length} live
       </p>
@@ -351,12 +370,19 @@ function AdminPanel() {
 }
 
 export default function AdminPage() {
-  const [authed, setAuthed] = useState(() => sessionStorage.getItem('payapi_admin') === '1');
+  const [token, setToken] = useState(() => sessionStorage.getItem(ADMIN_TOKEN_KEY) || null);
+
+  function handleLogout() {
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+    setToken(null);
+  }
 
   return (
     <PageShell>
       <SEOHead title="Admin | PayAPI Market" path="/admin" noindex />
-      {authed ? <AdminPanel /> : <PasswordGate onAuth={() => setAuthed(true)} />}
+      {token
+        ? <AdminPanel token={token} onLogout={handleLogout} />
+        : <PasswordGate onAuth={t => setToken(t)} />}
     </PageShell>
   );
 }
