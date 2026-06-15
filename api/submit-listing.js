@@ -18,6 +18,23 @@ function setCors(req, res) {
   }
 }
 
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;');
+}
+
+function safeHref(url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return '#';
+  } catch { return '#'; }
+  return esc(url);
+}
+
 function getSupabase() {
   const url = process.env.VITE_SUPABASE_URL;
   const key = process.env.VITE_SUPABASE_ANON_KEY;
@@ -127,13 +144,13 @@ export default async function handler(req, res) {
           html: `
 <h2>New listing submitted — review required</h2>
 <table cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-family:sans-serif;font-size:14px;">
-  <tr><td style="color:#666;padding-right:24px;">API name</td><td><strong>${listing.name}</strong></td></tr>
-  <tr><td style="color:#666;">Category</td><td>${listing.category}</td></tr>
-  <tr><td style="color:#666;">Provider email</td><td>${provider.email}</td></tr>
-  <tr><td style="color:#666;">Provider name</td><td>${provider.name}</td></tr>
-  <tr><td style="color:#666;">API URL</td><td><a href="${listing.base_url}">${listing.base_url}</a></td></tr>
-  <tr><td style="color:#666;">Wallet address</td><td><code>${provider.wallet_address}</code></td></tr>
-  <tr><td style="color:#666;">Price range</td><td>$${listing.price_min}–$${listing.price_max} USDC/request</td></tr>
+  <tr><td style="color:#666;padding-right:24px;">API name</td><td><strong>${esc(listing.name)}</strong></td></tr>
+  <tr><td style="color:#666;">Category</td><td>${esc(listing.category)}</td></tr>
+  <tr><td style="color:#666;">Provider email</td><td>${esc(provider.email)}</td></tr>
+  <tr><td style="color:#666;">Provider name</td><td>${esc(provider.name)}</td></tr>
+  <tr><td style="color:#666;">API URL</td><td><a href="${safeHref(listing.base_url)}">${esc(listing.base_url)}</a></td></tr>
+  <tr><td style="color:#666;">Wallet address</td><td><code>${esc(provider.wallet_address)}</code></td></tr>
+  <tr><td style="color:#666;">Price range</td><td>$${esc(listing.price_min)}–$${esc(listing.price_max)} USDC/request</td></tr>
   <tr><td style="color:#666;">Submitted</td><td>${new Date().toISOString()}</td></tr>
 </table>
 <p style="margin-top:24px;">
