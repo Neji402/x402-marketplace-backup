@@ -16,7 +16,23 @@ const BLOG_DIR = resolve(ROOT, 'src', 'content', 'blog');
 const SHELL_PATH = resolve(DIST, 'index.html');
 
 const SITE = 'https://payapi.market';
-const TODAY = '2026-04-11';
+const TODAY = new Date().toISOString().slice(0, 10);
+
+// ---------------------------------------------------------------------------
+// Blog post registry — single source of truth for /blog index and per-post routes.
+// Add new posts here; both the /blog prerendered HTML and per-post pages pick them up.
+// ---------------------------------------------------------------------------
+const BLOG_POSTS = [
+  { slug: 'the-week-payapi-started-telling-the-truth', title: 'The week PayAPI Market started telling the truth', description: 'I pulled my own product launch. Then three independent builders shipped real x402-payable APIs in 48 hours. Here is what happened, and what it taught me about distinguishing real settlement from theatre.', date: '2026-05-31', updated: '2026-05-31', readMin: 7 },
+  { slug: 'what-is-the-x402-protocol', title: 'What is the x402 Protocol?', description: 'x402 lets AI agents pay APIs per request in USDC. No API keys, no accounts, no subscriptions. Just HTTP with a payment step.', date: '2026-03-10', updated: '2026-03-10', readMin: 6 },
+  { slug: 'x402-vs-api-keys-vs-oauth', title: 'x402 vs API Keys vs OAuth', description: 'Three ways to authenticate API calls. Only one was built for AI agents. Here is how they compare.', date: '2026-03-17', updated: '2026-03-17', readMin: 8 },
+  { slug: 'how-to-list-your-api-in-10-minutes', title: 'How to List Your API on PayAPI Market in 10 Minutes', description: 'Clone a template, set your prices, deploy, and submit. Your API is live and earning from AI agents in under 10 minutes.', date: '2026-03-24', updated: '2026-03-24', readMin: 7 },
+  { slug: 'ai-agent-economics-2026', title: 'AI Agent Economics 2026', description: 'AI agents hold USDC wallets, make millions of API calls per task, and pay fractions of a cent per request. Here is how the money moves.', date: '2026-03-31', updated: '2026-03-31', readMin: 9 },
+  { slug: 'payapi-market-vs-rapidapi', title: 'PayAPI Market vs RapidAPI', description: 'RapidAPI takes 20% and needs API keys. PayAPI Market takes 3% and works with AI agents natively. Here is the full comparison.', date: '2026-04-07', updated: '2026-04-07', readMin: 7 },
+  { slug: 'how-ai-agents-pay-using-blockchain', title: 'How AI Agents Pay for Data Using Blockchain', description: 'An AI agent calls an API, gets a 402 response, pays $0.001 in USDC, and gets the data. The whole thing takes 400 milliseconds.', date: '2026-04-14', updated: '2026-04-14', readMin: 8 },
+  { slug: 'why-domain-experts-will-replace-api-developers', title: 'Why Domain Experts Will Replace API Developers', description: 'I am not a developer. I built 10 APIs earning $4K a month. AI writes the code now. Domain knowledge is what matters.', date: '2026-04-21', updated: '2026-04-21', readMin: 7 },
+  { slug: 'x402-from-coinbase-to-linux-foundation', title: 'The x402 Protocol: From Coinbase Experiment to Linux Foundation Standard', description: 'How a side project at Coinbase became the payment standard for AI agents, with Cloudflare, Google, and the Linux Foundation all on board.', date: '2026-04-28', updated: '2026-04-28', readMin: 10 },
+];
 
 // ---------------------------------------------------------------------------
 // Full API catalogue — 22 APIs, 162 endpoints.
@@ -770,12 +786,7 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong>: ${a.endpoints} endpoints. $
   <p>Build-in-public posts and technical deep-dives from PayAPI Market.</p>
   <p><small><em>Last updated: ${TODAY}</em></small></p>
   <ul>
-    <li><a href="/blog/the-week-payapi-started-telling-the-truth">The week PayAPI Market started telling the truth</a> - 2026-05-31 · 7 min read</li>
-    <li><a href="/blog/what-is-the-x402-protocol">What is the x402 Protocol?</a> - 2026-03-10 · 6 min read</li>
-    <li><a href="/blog/x402-vs-api-keys-vs-oauth">x402 vs API Keys vs OAuth</a> - 2026-03-17 · 8 min read</li>
-    <li><a href="/blog/how-to-list-your-api-in-10-minutes">How to List Your API on PayAPI Market in 10 Minutes</a> - 2026-03-24 · 7 min read</li>
-    <li><a href="/blog/ai-agent-economics-2026">AI Agent Economics 2026</a> - 2026-03-31 · 9 min read</li>
-    <li><a href="/blog/payapi-market-vs-rapidapi">PayAPI Market vs RapidAPI</a> - 2026-04-07 · 7 min read</li>
+    ${BLOG_POSTS.map(p => `<li><a href="/blog/${p.slug}">${p.title}</a> - ${p.date} · ${p.readMin} min read</li>`).join('\n    ')}
   </ul>
 </main>
 `,
@@ -799,15 +810,7 @@ ${APIS.map(a => `    <li><strong>${a.name}</strong>: ${a.endpoints} endpoints. $
 // ---------------------------------------------------------------------------
 // Blog post entries — read each markdown file, convert to HTML, build the
 // route definition the same shape as ROUTES above.
-// ---------------------------------------------------------------------------
-const BLOG_POSTS = [
-  { slug: 'the-week-payapi-started-telling-the-truth', title: 'The week PayAPI Market started telling the truth', description: 'I pulled my own product launch. Then three independent builders shipped real x402-payable APIs in 48 hours. Here is what happened, and what it taught me about distinguishing real settlement from theatre.', date: '2026-05-31', updated: '2026-05-31', readMin: 7 },
-  { slug: 'what-is-the-x402-protocol', title: 'What is the x402 Protocol?', description: 'x402 lets AI agents pay APIs per request in USDC. No API keys, no accounts, no subscriptions. Just HTTP with a payment step.', date: '2026-03-10', updated: '2026-03-10', readMin: 6 },
-  { slug: 'x402-vs-api-keys-vs-oauth', title: 'x402 vs API Keys vs OAuth', description: 'Three ways to authenticate API calls. Only one was built for AI agents. Here is how they compare.', date: '2026-03-17', updated: '2026-03-17', readMin: 8 },
-  { slug: 'how-to-list-your-api-in-10-minutes', title: 'How to List Your API on PayAPI Market in 10 Minutes', description: 'Clone a template, set your prices, deploy, and submit. Your API is live and earning from AI agents in under 10 minutes.', date: '2026-03-24', updated: '2026-03-24', readMin: 7 },
-  { slug: 'ai-agent-economics-2026', title: 'AI Agent Economics 2026', description: 'AI agents hold USDC wallets, make millions of API calls per task, and pay fractions of a cent per request. Here is how the money moves.', date: '2026-03-31', updated: '2026-03-31', readMin: 9 },
-  { slug: 'payapi-market-vs-rapidapi', title: 'PayAPI Market vs RapidAPI', description: 'RapidAPI takes 20% and needs API keys. PayAPI Market takes 3% and works with AI agents natively. Here is the full comparison.', date: '2026-04-07', updated: '2026-04-07', readMin: 7 },
-];
+// (BLOG_POSTS is defined near the top of this file, before ROUTES.)
 
 marked.setOptions({ gfm: true, breaks: false, headerIds: false, mangle: false });
 
