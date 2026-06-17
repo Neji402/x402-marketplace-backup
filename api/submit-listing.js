@@ -73,7 +73,8 @@ export default async function handler(req, res) {
 
   let supabase;
   try { supabase = getSupabase(); } catch (e) {
-    return res.status(500).json({ error: e.message });
+    console.error('[submit-listing] Supabase init failed:', e);
+    return res.status(500).json({ error: 'Service temporarily unavailable' });
   }
 
   // ── Create or retrieve provider ──────────────────────────────────────────
@@ -97,10 +98,14 @@ export default async function handler(req, res) {
         .select('*')
         .eq('email', pData.email.trim().toLowerCase())
         .maybeSingle();
-      if (fetchErr || !existing) return res.status(500).json({ error: 'Provider lookup failed' });
+      if (fetchErr || !existing) {
+        console.error('[submit-listing] Provider lookup failed:', fetchErr);
+        return res.status(500).json({ error: 'Unable to process submission. Please try again or contact chet@payapi.market' });
+      }
       provider = existing;
     } else {
-      return res.status(500).json({ error: `Provider insert failed: ${insertErr.message}` });
+      console.error('[submit-listing] Provider insert failed:', insertErr);
+      return res.status(500).json({ error: 'Unable to process submission. Please try again or contact chet@payapi.market' });
     }
   } else {
     provider = inserted;
@@ -129,7 +134,10 @@ export default async function handler(req, res) {
     .select()
     .single();
 
-  if (listingErr) return res.status(500).json({ error: `Listing insert failed: ${listingErr.message}` });
+  if (listingErr) {
+    console.error('[submit-listing] Listing insert failed:', listingErr);
+    return res.status(500).json({ error: 'Unable to process submission. Please try again or contact chet@payapi.market' });
+  }
 
   // ── Send admin notification (free tier only — featured fires from webhook) ─
   if (tier !== 'featured') {
