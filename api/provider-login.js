@@ -4,9 +4,17 @@
 
 import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
+import { clientIp, checkRateLimit, registerFailure, resetRateLimit } from './_rate-limit.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+  const ip = clientIp(req);
+  const rl = checkRateLimit(ip);
+  if (rl.limited) {
+    res.setHeader('Retry-After', String(rl.retryAfter));
+    return res.status(429).json({ error: 'Too many attempts. Please try again later.' });
+  }
 
   const secret = process.env.ADMIN_SECRET;
   const url = process.env.VITE_SUPABASE_URL;
@@ -28,9 +36,13 @@ export default async function handler(req, res) {
     .maybeSingle();
 
   if (!provider) {
-    // Return 200 so callers cannot enumerate registered emails via status code.
+    // Count unregistered-email lookups as failures to throttle enumeration,
+    // but still return 200 so callers cannot enumerate emails via status code.
+    registerFailure(ip);
     return res.status(200).json({ message: 'If this email is registered as a provider, you can access your dashboard.' });
   }
+
+  resetRateLimit(ip);
 
   const payload = Buffer.from(JSON.stringify({
     t: 'provider',

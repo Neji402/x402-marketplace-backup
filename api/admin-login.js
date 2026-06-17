@@ -2,6 +2,7 @@
 // Validates against server-only env vars; returns a 24-hour HMAC-signed session token.
 
 import crypto from 'crypto';
+import { clientIp, checkRateLimit, registerFailure, resetRateLimit } from './_rate-limit.js';
 
 function timingSafeEqualStr(a, b) {
   const bufA = Buffer.from(a);
@@ -12,6 +13,13 @@ function timingSafeEqualStr(a, b) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+  const ip = clientIp(req);
+  const rl = checkRateLimit(ip);
+  if (rl.limited) {
+    res.setHeader('Retry-After', String(rl.retryAfter));
+    return res.status(429).json({ error: 'Too many attempts. Please try again later.' });
+  }
 
   const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
   const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
@@ -31,8 +39,11 @@ export default async function handler(req, res) {
   const pwOk = timingSafeEqualStr(password, ADMIN_PASSWORD);
 
   if (!emailOk || !pwOk) {
+    registerFailure(ip);
     return res.status(401).json({ error: 'Invalid credentials' });
   }
+
+  resetRateLimit(ip);
 
   const payload = Buffer.from(JSON.stringify({
     t: 'admin',
