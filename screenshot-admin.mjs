@@ -1,6 +1,6 @@
 import { chromium } from 'playwright';
 
-const BASE_URL = 'https://www.payapi.market';
+const BASE_URL = 'https://payapi.market';
 const DIR = './screenshots';
 
 async function main() {

@@ -14,5 +14,5 @@ jobs:
         run: |
           curl -sf \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            https://www.payapi.market/api/health-check \
+            https://payapi.market/api/health-check \
           | jq .
