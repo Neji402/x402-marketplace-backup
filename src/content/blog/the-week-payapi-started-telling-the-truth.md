@@ -18,7 +18,7 @@ What happened next is the reason this post exists.
 
 ## Ava Torres shipped real x402 in twelve hours
 
-Ava added production x402-gated mirrors to AutoScrape in twelve hours. By Thursday evening, all five of her APIs — Business Registry, Building Permits, SEC EDGAR, IRS 990, and WHOIS — returned proper 402 challenges with CDP Facilitator routing on Base mainnet, settling in real USDC at $0.01 per call. The next morning she patched the metadata again to make the keyword descriptions explicit for Bazaar discovery. Her provider page is at [payapi.market/provider/ava-torres](https://www.payapi.market/provider/ava-torres). The Business Registry covers 17 US states in the no-key pilot (California is keyed/bulk-only). You can verify it works right now: a query for Apple Inc across NY and TX returns clean registry filings, and a Chicago roof-permit search returns deterministic permit records.
+Ava added production x402-gated mirrors to AutoScrape in twelve hours. By Thursday evening, all five of her APIs — Business Registry, Building Permits, SEC EDGAR, IRS 990, and WHOIS — returned proper 402 challenges with CDP Facilitator routing on Base mainnet, settling in real USDC at $0.01 per call. The next morning she patched the metadata again to make the keyword descriptions explicit for Bazaar discovery. Her provider page is at [payapi.market/provider/ava-torres](https://payapi.market/provider/ava-torres). The Business Registry covers 17 US states in the no-key pilot (California is keyed/bulk-only). You can verify it works right now: a query for Apple Inc across NY and TX returns clean registry filings, and a Chicago roof-permit search returns deterministic permit records.
 
 She volunteered this sentence when I told her there wasn't a launch post anymore:
 
