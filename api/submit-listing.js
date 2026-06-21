@@ -37,7 +37,9 @@ function safeHref(url) {
 
 function getSupabase() {
   const url = process.env.VITE_SUPABASE_URL;
-  const key = process.env.VITE_SUPABASE_ANON_KEY;
+  // Server-side endpoint: use the service role key so writes bypass RLS.
+  // (The anon key is blocked by the RLS write-lockdown on providers/api_listings.)
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error('Supabase env vars not set');
   return createClient(url, key);
 }
