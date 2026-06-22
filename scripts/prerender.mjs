@@ -35,9 +35,9 @@ const BLOG_POSTS = [
 ];
 
 // ---------------------------------------------------------------------------
-// Full API catalogue — 24 APIs, 202 endpoints.
+// Full API catalogue — 27 APIs, 222 endpoints.
 // 11 hardcoded (Chet's original launch APIs, mirrors src/App.jsx) +
-// 13 independently-listed community APIs from Supabase (approved providers).
+// 16 independently-listed community APIs from Supabase (approved providers).
 // Update when a new API ships.
 // ---------------------------------------------------------------------------
 const APIS = [
@@ -67,9 +67,12 @@ const APIS = [
   { name: 'UK Waste Collection API',                          endpoints: 5,  price: '$0.001',       desc: 'UK council waste collection schedules by postcode, address, or UPRN across participating councils' },
   { name: 'IRONCLAW BTC Node',                                endpoints: 24, price: '$0.001–0.010', desc: 'Bitcoin blockchain data from a real full node: fees, mempool, transactions, address portfolio, tx tracing, whale alerts, SEC insider trades, web scraping, AI summarization. x402 verified.' },
   { name: 'Anchor-x402',                                      endpoints: 16, price: '$0.001–1.770', desc: 'Multi-chain x402 services: OFAC sanctions screening, dual-chain hash anchoring, signed RNG, due-diligence investigator, and LLM utilities. Settles on Base USDC, Solana USDC, or Polygon JPYC. $0.001–$1.77 per request.' },
+  { name: 'StockWaves',                                       endpoints: 14, price: '$0.030–0.500', desc: 'China & global market data for AI agents — real-time Chinese internet pulse (Weibo/Baidu/Douyin), structured China market news & events, industrial-theme momentum, quant signals across A-share/HK/US equities, BTC directional signal, crypto microstructure, and tactical ETF allocation. Plus stateless portfolio optimizer. x402 USDC on Base or Solana, no API key.' },
+  { name: 'OSS2API Multi-skill Agent API',                    endpoints: 4,  price: '$0.010',       desc: 'Open-source AI and web-automation tools as x402-paid agent endpoints: image background removal, URL content analysis, Playwright browser extraction & screenshots, and multi-phase web security scan.' },
+  { name: 'URL2AI Agent APIs',                                endpoints: 2,  price: '$0.001–0.010', desc: 'PDF-to-Markdown, ticker research, and image generation APIs for AI agents via Bankr x402 and URL2AI MCP.' },
 ];
-const API_COUNT = APIS.length; // 24
-const ENDPOINT_TOTAL = APIS.reduce((s, a) => s + a.endpoints, 0); // 202
+const API_COUNT = APIS.length; // 27
+const ENDPOINT_TOTAL = APIS.reduce((s, a) => s + a.endpoints, 0); // 222
 
 // ---------------------------------------------------------------------------
 // Founder identity — single source of truth for author bio + Person schema.
